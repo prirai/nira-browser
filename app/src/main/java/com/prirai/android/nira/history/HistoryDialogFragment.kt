@@ -139,6 +139,7 @@ private fun HistoryScreen(onBack: () -> Unit) {
             NiraSheetHeader(
                 title = stringResource(R.string.action_history),
                 onClose = onBack,
+                showClose = false,
             )
             AnimatedContent(
                 targetState = selectionMode,

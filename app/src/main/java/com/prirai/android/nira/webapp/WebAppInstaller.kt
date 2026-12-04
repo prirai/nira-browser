@@ -38,10 +38,15 @@ object WebAppInstaller {
         session: SessionState,
         manifest: WebAppManifest?,
         icon: Bitmap?,
-        profileId: String = "default"
+        profileId: String = "default",
+        appType: String = WebAppEntity.TYPE_PWA
     ): Boolean = withContext(Dispatchers.IO) {
-        // Extract base URL instead of using current page URL
-        val baseUrl = WebAppManager.getBaseUrl(session.content.url)
+        // A PWA is scoped to its origin; a custom app keeps the exact page it was installed from.
+        val baseUrl = if (appType == WebAppEntity.TYPE_CUSTOM) {
+            session.content.url
+        } else {
+            WebAppManager.getBaseUrl(session.content.url)
+        }
         val title = (manifest?.name ?: manifest?.shortName ?: session.content.title).takeIf { it.isNotBlank() }
             ?: baseUrl
 
@@ -64,7 +69,8 @@ object WebAppInstaller {
             icon = icon,
             themeColor = manifest?.themeColor?.toString(),
             backgroundColor = manifest?.backgroundColor?.toString(),
-            profileId = profileId
+            profileId = profileId,
+            appType = appType
         )
 
         // Hand the manifest to upstream ManifestStorage so `WebAppInterceptor`

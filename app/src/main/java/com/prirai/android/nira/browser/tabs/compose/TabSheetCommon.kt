@@ -47,6 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -300,4 +302,28 @@ private fun TabSwipeBackground(
             else -> {}
         }
     }
+}
+
+/**
+ * The fill every focused tab uses: primaryContainer for an ungrouped tab, and
+ * for a grouped tab the group color washed over the theme's surface so it
+ * reads as the group's own tint in both light and dark themes.
+ */
+@Composable
+fun focusedTabColor(groupColor: Int? = null): Color {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    if (groupColor == null) {
+        val container = MaterialTheme.colorScheme.primaryContainer
+        val resting = MaterialTheme.colorScheme.surfaceContainerHigh
+        val (hi, lo) = container.luminance().let { a -> resting.luminance().let { b -> maxOf(a, b) to minOf(a, b) } }
+        // Some profile palettes give a primaryContainer nearly identical to the resting
+        // surfaces; tint with primary instead so focus stays visible.
+        if ((hi + 0.05f) / (lo + 0.05f) >= 1.3f) return container
+        return MaterialTheme.colorScheme.primary
+            .copy(alpha = if (isDark) 0.28f else 0.22f)
+            .compositeOver(MaterialTheme.colorScheme.surfaceContainerHighest)
+    }
+    return Color(groupColor)
+        .copy(alpha = if (isDark) 0.4f else 0.3f)
+        .compositeOver(MaterialTheme.colorScheme.surfaceContainerHighest)
 }

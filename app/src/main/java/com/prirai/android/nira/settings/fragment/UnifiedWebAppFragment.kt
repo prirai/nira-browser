@@ -31,8 +31,17 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.TextButton
+import com.prirai.android.nira.webapp.WebAppEditDialog
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.Apps
@@ -41,6 +50,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,6 +98,7 @@ import com.prirai.android.nira.ext.components
 import com.prirai.android.nira.preferences.UserPreferences
 import com.prirai.android.nira.theme.ThemeManager
 import com.prirai.android.nira.ui.components.NiraAlertDialog
+import com.prirai.android.nira.ui.components.NiraSelectionBar
 import com.prirai.android.nira.ui.components.NiraCardRow
 import com.prirai.android.nira.ui.components.NiraEmptyState
 import com.prirai.android.nira.ui.components.animateNiraGridItem
@@ -95,13 +106,13 @@ import com.prirai.android.nira.ui.components.animateNiraListItem
 import com.prirai.android.nira.ui.components.pressScale
 import com.prirai.android.nira.ui.theme.NiraTheme
 import com.prirai.android.nira.utils.FaviconLoader
+import com.prirai.android.nira.webapp.PwaIconFetcher
 import com.prirai.android.nira.webapp.PwaSuggestionManager
 import com.prirai.android.nira.webapp.WebAppActivity
 import com.prirai.android.nira.webapp.WebAppClearDataDialog
 import com.prirai.android.nira.webapp.WebAppCloneDialog
 import com.prirai.android.nira.webapp.WebAppEntity
 import com.prirai.android.nira.webapp.WebAppInstallDialogContent
-import com.prirai.android.nira.webapp.WebAppProfileDialog
 import com.prirai.android.nira.webapp.WebAppUninstallDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -171,13 +182,52 @@ private fun WebAppsScreen() {
         suggestionManager.suggestedPwas.observeForever(observer)
         onDispose { suggestionManager.suggestedPwas.removeObserver(observer) }
     }
+    var refreshing by remember { mutableStateOf(false) }
+    fun refreshInstalled() {
+        if (refreshing) return
+        refreshing = true
+        scope.launch {
+            com.prirai.android.nira.webapp.WebAppIconRefresher.refreshAll(context)
+            refreshing = false
+        }
+    }
+    var importProgress by remember { mutableStateOf<PwaSuggestionManager.ImportProgress?>(null) }
+    var importReport by remember { mutableStateOf<PwaSuggestionManager.ImportReport?>(null) }
+    DisposableEffect(suggestionManager) {
+        val progressObserver = Observer<PwaSuggestionManager.ImportProgress?> { importProgress = it }
+        val reportObserver = Observer<PwaSuggestionManager.ImportReport?> { importReport = it }
+        suggestionManager.importProgress.observeForever(progressObserver)
+        suggestionManager.importReport.observeForever(reportObserver)
+        onDispose {
+            suggestionManager.importProgress.removeObserver(progressObserver)
+            suggestionManager.importReport.removeObserver(reportObserver)
+        }
+    }
     LaunchedEffect(suggestionManager) { suggestionManager.getAllSuggestedPwas() }
+
+    val importPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    }.getOrNull()
+                }
+                if (text != null) suggestionManager.importUrls(text)
+                else Toast.makeText(context, "Couldn't read that file", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     var installTarget by remember { mutableStateOf<PwaSuggestionManager.PwaSuggestion?>(null) }
     var cloneTarget by remember { mutableStateOf<WebAppEntity?>(null) }
-    var profileTarget by remember { mutableStateOf<WebAppEntity?>(null) }
-    var uninstallTarget by remember { mutableStateOf<WebAppEntity?>(null) }
-    var clearDataTarget by remember { mutableStateOf<WebAppEntity?>(null) }
+    var uninstallTargets by remember { mutableStateOf<List<WebAppEntity>>(emptyList()) }
+    var clearDataTargets by remember { mutableStateOf<List<WebAppEntity>>(emptyList()) }
+    var editTarget by remember { mutableStateOf<WebAppEntity?>(null) }
+    var selectedIds by remember { mutableStateOf(emptySet<String>()) }
+    val selectedApps = installedApps.filter { it.id in selectedIds }
     var message by remember { mutableStateOf<MessageDialog?>(null) }
 
     fun showMessage(
@@ -264,9 +314,9 @@ private fun WebAppsScreen() {
 
                 val icon: Bitmap? = withContext(Dispatchers.IO) {
                     runCatching {
-                        // PWA-optimized loader (Google service + fallbacks),
-                        // higher res for installation.
-                        FaviconLoader.loadFaviconForPwa(context, pwa.url, size = 128)
+                        pwa.iconUrl?.let { PwaIconFetcher.load(it) }
+                            ?: PwaIconFetcher.discover(pwa.url)
+                            ?: FaviconLoader.loadFaviconForPwa(context, pwa.url, size = 128)
                     }.getOrNull()
                 }
 
@@ -337,6 +387,7 @@ private fun WebAppsScreen() {
                     themeColor = webApp.themeColor,
                     backgroundColor = webApp.backgroundColor,
                     profileId = profileId,
+                    appType = webApp.appType,
                 )
                 showMessage(
                     context.getString(R.string.success),
@@ -351,18 +402,35 @@ private fun WebAppsScreen() {
         }
     }
 
-    fun associateProfile(webApp: WebAppEntity, profileId: String) {
-        profileTarget = null
-        scope.launch {
-            components.webAppManager.updateWebApp(webApp.copy(profileId = profileId))
-            showMessage(
-                context.getString(R.string.success),
-                context.getString(R.string.profile_associated),
-            )
-        }
-    }
-
     Column(modifier = Modifier.fillMaxSize()) {
+        if (selectedApps.isNotEmpty() && selectedTab == 0) {
+            val single = selectedApps.size == 1
+            NiraSelectionBar(onClear = { selectedIds = emptySet() }) {
+                if (single) {
+                    IconButton(onClick = { editTarget = selectedApps.single() }) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit_web_app))
+                    }
+                    IconButton(onClick = {
+                        addShortcut(selectedApps.single())
+                        selectedIds = emptySet()
+                    }) {
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_shortcut))
+                    }
+                }
+                IconButton(onClick = {
+                    if (single) {
+                        cloneTarget = selectedApps.single()
+                    } else {
+                        selectedApps.forEach {
+                            cloneWebApp(it, context.getString(R.string.webapp_clone_name_suffix, it.name), it.profileId)
+                        }
+                        selectedIds = emptySet()
+                    }
+                }) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.clone_webapp))
+                }
+            }
+        }
         PrimaryTabRow(selectedTabIndex = selectedTab) {
             Tab(
                 selected = selectedTab == 0,
@@ -388,15 +456,18 @@ private fun WebAppsScreen() {
             when (tab) {
                 0 -> InstalledAppsPane(
                     installedApps = installedApps,
+                    refreshing = refreshing,
+                    onRefresh = { refreshInstalled() },
+                    selectedIds = selectedIds,
                     onLaunch = { launchWebApp(it) },
-                    onAddShortcut = { addShortcut(it) },
-                    onAssociateProfile = { profileTarget = it },
-                    onClone = { cloneTarget = it },
-                    onClearData = { clearDataTarget = it },
-                    onUninstall = { uninstallTarget = it },
+                    onToggleSelection = {
+                        selectedIds = if (it.id in selectedIds) selectedIds - it.id else selectedIds + it.id
+                    },
                 )
                 else -> DiscoverPane(
                     suggestions = suggestions,
+                    progress = importProgress,
+                    onImport = { importPicker.launch(arrayOf("text/*")) },
                     onInstall = { installTarget = it },
                 )
             }
@@ -422,37 +493,144 @@ private fun WebAppsScreen() {
         )
     }
 
-    profileTarget?.let { webApp ->
-        WebAppProfileDialog(
+    editTarget?.let { webApp ->
+        WebAppEditDialog(
             webApp = webApp,
-            onDismiss = { profileTarget = null },
-            onAssociate = { profileId -> associateProfile(webApp, profileId) },
-        )
-    }
-
-    uninstallTarget?.let { webApp ->
-        WebAppUninstallDialog(
-            webApp = webApp,
-            onDismiss = { uninstallTarget = null },
-            onConfirm = {
-                uninstallTarget = null
-                scope.launch { components.webAppManager.uninstallWebApp(webApp.id) }
+            onDismiss = { editTarget = null },
+            onSave = { name, profileId ->
+                editTarget = null
+                selectedIds = emptySet()
+                scope.launch {
+                    components.webAppManager.updateWebApp(webApp.copy(name = name, profileId = profileId))
+                }
+            },
+            onClearData = {
+                editTarget = null
+                clearDataTargets = listOf(webApp)
+            },
+            onUninstall = {
+                editTarget = null
+                uninstallTargets = listOf(webApp)
             },
         )
     }
 
-    clearDataTarget?.let { webApp ->
+    if (uninstallTargets.size == 1) {
+        val webApp = uninstallTargets.single()
+        WebAppUninstallDialog(
+            webApp = webApp,
+            onDismiss = { uninstallTargets = emptyList() },
+            onConfirm = {
+                uninstallTargets = emptyList()
+                selectedIds = emptySet()
+                scope.launch { components.webAppManager.uninstallWebApp(webApp.id) }
+            },
+        )
+    } else if (uninstallTargets.size > 1) {
+        val apps = uninstallTargets
+        NiraAlertDialog(
+            onDismissRequest = { uninstallTargets = emptyList() },
+            title = {
+                Text(
+                    text = stringResource(R.string.uninstall_apps_title, apps.size),
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                )
+            },
+            text = { Text(apps.joinToString(", ") { it.name }) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        uninstallTargets = emptyList()
+                        selectedIds = emptySet()
+                        scope.launch { apps.forEach { components.webAppManager.uninstallWebApp(it.id) } }
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(R.string.uninstall)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { uninstallTargets = emptyList() }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+
+    if (clearDataTargets.size == 1) {
+        val webApp = clearDataTargets.single()
         WebAppClearDataDialog(
             webApp = webApp,
-            onDismiss = { clearDataTarget = null },
+            onDismiss = { clearDataTargets = emptyList() },
             onConfirm = {
-                clearDataTarget = null
+                clearDataTargets = emptyList()
+                selectedIds = emptySet()
                 components.webAppManager.clearSiteData(webApp)
                 Toast.makeText(
                     context,
                     context.getString(R.string.web_app_data_cleared, webApp.name),
                     Toast.LENGTH_SHORT,
                 ).show()
+            },
+        )
+    } else if (clearDataTargets.size > 1) {
+        val apps = clearDataTargets
+        NiraAlertDialog(
+            onDismissRequest = { clearDataTargets = emptyList() },
+            title = {
+                Text(
+                    text = stringResource(R.string.clear_data_apps_title, apps.size),
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                )
+            },
+            text = { Text(apps.joinToString(", ") { it.name }) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        clearDataTargets = emptyList()
+                        selectedIds = emptySet()
+                        apps.forEach { components.webAppManager.clearSiteData(it) }
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(R.string.clear_data)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { clearDataTargets = emptyList() }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+
+    importReport?.let { report ->
+        NiraAlertDialog(
+            onDismissRequest = { suggestionManager.consumeImportReport() },
+            title = {
+                Text(
+                    text = "Import finished",
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                )
+            },
+            text = {
+                Text(
+                    "Added ${report.added}, already in Discover ${report.existing}, " +
+                        "skipped ${report.rejected}.\n\nSave the report to Downloads?"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        suggestionManager.consumeImportReport()
+                        scope.launch {
+                            val file = withContext(Dispatchers.IO) { suggestionManager.saveReportToDownloads(report) }
+                            Toast.makeText(
+                                context,
+                                if (file != null) "Saved $file to Downloads" else "Couldn't save the report",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(android.R.string.yes)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { suggestionManager.consumeImportReport() }) {
+                    Text(stringResource(android.R.string.no))
+                }
             },
         )
     }
@@ -482,16 +660,15 @@ private fun WebAppsScreen() {
     }
 }
 
-/** The Installed tab: a grouped [NiraCardRow] list of the installed web apps. */
+/** The Installed tab: PWAs and custom apps as two grouped [NiraCardRow] sections; long-press selects. */
 @Composable
 private fun InstalledAppsPane(
     installedApps: List<WebAppEntity>,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    selectedIds: Set<String>,
     onLaunch: (WebAppEntity) -> Unit,
-    onAddShortcut: (WebAppEntity) -> Unit,
-    onAssociateProfile: (WebAppEntity) -> Unit,
-    onClone: (WebAppEntity) -> Unit,
-    onClearData: (WebAppEntity) -> Unit,
-    onUninstall: (WebAppEntity) -> Unit,
+    onToggleSelection: (WebAppEntity) -> Unit,
 ) {
     if (installedApps.isEmpty()) {
         NiraEmptyState(
@@ -501,31 +678,55 @@ private fun InstalledAppsPane(
         return
     }
 
-    LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-        itemsIndexed(
-            items = installedApps,
-            key = { _, webApp -> "webapp-${webApp.id}" },
-        ) { index, webApp ->
-            InstalledWebAppRow(
-                webApp = webApp,
-                isTopRow = index == 0,
-                isBottomRow = index == installedApps.lastIndex,
-                onLaunch = { onLaunch(webApp) },
-                onAddShortcut = { onAddShortcut(webApp) },
-                onAssociateProfile = { onAssociateProfile(webApp) },
-                onClone = { onClone(webApp) },
-                onClearData = { onClearData(webApp) },
-                onUninstall = { onUninstall(webApp) },
-                modifier = Modifier.then(animateNiraListItem()),
-            )
+    val sections = listOf(
+        stringResource(R.string.webapps_section_pwas) to
+            installedApps.filter { it.appType != WebAppEntity.TYPE_CUSTOM },
+        stringResource(R.string.webapps_section_custom) to
+            installedApps.filter { it.appType == WebAppEntity.TYPE_CUSTOM },
+    ).filter { it.second.isNotEmpty() }
+    val selectionMode = selectedIds.isNotEmpty()
+
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = onRefresh,
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+            sections.forEach { (title, apps) ->
+                item(key = "header-$title") {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 8.dp),
+                    )
+                }
+                itemsIndexed(items = apps, key = { _, webApp -> "webapp-${webApp.id}" }) { index, webApp ->
+                    NiraCardRow(
+                        title = webApp.name,
+                        isTopRow = index == 0,
+                        isBottomRow = index == apps.lastIndex,
+                        showDivider = index != apps.lastIndex,
+                        selected = webApp.id in selectedIds,
+                        onClick = { if (selectionMode) onToggleSelection(webApp) else onLaunch(webApp) },
+                        onLongClick = { onToggleSelection(webApp) },
+                        modifier = Modifier.then(animateNiraListItem()),
+                        leading = { InstalledWebAppFavicon(webApp = webApp) },
+                    )
+                }
+            }
         }
     }
 }
 
-/** The Discover tab: the PWA suggestion grid. */
+/**
+ * The Discover tab: the web app list filtered by category chips, with a button that imports
+ * a text file of URLs and keeps the ones that pass the installability check.
+ */
 @Composable
 private fun DiscoverPane(
     suggestions: List<PwaSuggestionManager.PwaSuggestion>,
+    progress: PwaSuggestionManager.ImportProgress?,
+    onImport: () -> Unit,
     onInstall: (PwaSuggestionManager.PwaSuggestion) -> Unit,
 ) {
     if (suggestions.isEmpty()) {
@@ -536,106 +737,70 @@ private fun DiscoverPane(
         return
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(
-            items = suggestions,
-            key = { "pwa-${it.url}" },
-        ) { pwa ->
-            PwaSuggestionCard(
-                pwa = pwa,
-                onClick = { onInstall(pwa) },
-                modifier = Modifier.then(animateNiraGridItem()),
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    val categories = suggestions.groupingBy { it.category }.eachCount()
+        .entries.sortedWith(compareBy({ it.key == PwaSuggestionManager.CATEGORY_OTHER }, { it.key }))
+    val activeCategory = category?.takeIf { c -> categories.any { it.key == c } }
+    val shown = suggestions
+        .filter { activeCategory == null || it.category == activeCategory }
+        .sortedBy { it.name.lowercase() }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                androidx.compose.material3.FilterChip(
+                    selected = activeCategory == null,
+                    onClick = { category = null },
+                    label = { Text("All (${suggestions.size})") },
+                )
+            }
+            items(categories.size) { i ->
+                val (name, count) = categories[i].let { it.key to it.value }
+                androidx.compose.material3.FilterChip(
+                    selected = activeCategory == name,
+                    onClick = { category = name },
+                    label = { Text("$name ($count)") },
+                )
+            }
+        }
+        Button(
+            onClick = onImport,
+            enabled = progress == null,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        ) {
+            Text(
+                if (progress != null) "Checking ${progress.done}/${progress.total}" else "Import PWA txt",
             )
         }
-    }
-}
 
-/**
- * One installed web app on the shared grouped-card idiom: the favicon,
- * the name and the action menu.
- */
-@Composable
-private fun InstalledWebAppRow(
-    webApp: WebAppEntity,
-    isTopRow: Boolean,
-    isBottomRow: Boolean,
-    onLaunch: () -> Unit,
-    onAddShortcut: () -> Unit,
-    onAssociateProfile: () -> Unit,
-    onClone: () -> Unit,
-    onClearData: () -> Unit,
-    onUninstall: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    var menuOpen by remember { mutableStateOf(false) }
-
-    NiraCardRow(
-        title = webApp.name,
-        isTopRow = isTopRow,
-        isBottomRow = isBottomRow,
-        showDivider = !isBottomRow,
-        onClick = onLaunch,
-        modifier = modifier,
-        leading = { InstalledWebAppFavicon(webApp = webApp) },
-        trailing = {
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.more_options),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.add_shortcut)) },
-                        onClick = {
-                            menuOpen = false
-                            onAddShortcut()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.associate_profile)) },
-                        onClick = {
-                            menuOpen = false
-                            onAssociateProfile()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.clone_webapp)) },
-                        onClick = {
-                            menuOpen = false
-                            onClone()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.clear_data)) },
-                        onClick = {
-                            menuOpen = false
-                            onClearData()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.uninstall)) },
-                        onClick = {
-                            menuOpen = false
-                            onUninstall()
-                        },
-                    )
-                }
+        androidx.compose.foundation.lazy.LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            itemsIndexed(
+                items = shown,
+                key = { _, it -> "pwa-${it.url}" },
+            ) { index, pwa ->
+                NiraCardRow(
+                    title = pwa.name,
+                    isTopRow = index == 0,
+                    isBottomRow = index == shown.lastIndex,
+                    showDivider = index != shown.lastIndex,
+                    onClick = { onInstall(pwa) },
+                    leading = {
+                        SuggestionFavicon(
+                            url = pwa.url,
+                            iconUrl = pwa.iconUrl,
+                            size = 32.dp,
+                        )
+                    },
+                )
             }
-        },
-    )
+        }
+    }
 }
 
 /**
@@ -646,11 +811,13 @@ private fun InstalledWebAppRow(
 @Composable
 private fun InstalledWebAppFavicon(webApp: WebAppEntity) {
     val context = LocalContext.current
-    val icon by produceState<Bitmap?>(initialValue = null, webApp.id) {
+    val icon by produceState<Bitmap?>(initialValue = null, webApp.id, webApp.iconUrl) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 context.components.webAppManager.loadIconFromFile(webApp.iconUrl)
                     ?: FaviconLoader.loadFavicon(context, webApp.url)
+                    ?: PwaIconFetcher.cached(webApp.url)
+                    ?: PwaIconFetcher.discover(webApp.url)
             }.getOrNull()
         }
     }
@@ -673,52 +840,19 @@ private fun InstalledWebAppFavicon(webApp: WebAppEntity) {
     }
 }
 
-/** One PWA suggestion card: favicon and name; tapping it starts the install flow. */
-@Composable
-private fun PwaSuggestionCard(
-    pwa: PwaSuggestionManager.PwaSuggestion,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Surface(
-        onClick = onClick,
-        interactionSource = interactionSource,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier
-            .fillMaxWidth()
-            .pressScale(interactionSource),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            SuggestionFavicon(url = pwa.url)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = pwa.name,
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
 /**
  * A suggestion's favicon on the PWA-optimized loader - the instant memory
  * cache first, then the Google service with fallbacks - with the globe
  * glyph as its placeholder while the load is in flight.
  */
 @Composable
-private fun SuggestionFavicon(url: String) {
+private fun SuggestionFavicon(url: String, iconUrl: String?, size: androidx.compose.ui.unit.Dp = 48.dp) {
     val context = LocalContext.current
-    val icon by produceState<Bitmap?>(initialValue = null, url) {
+    val icon by produceState<Bitmap?>(initialValue = (iconUrl ?: url).let { PwaIconFetcher.cached(it) }, url, iconUrl) {
+        if (value != null) return@produceState
         value = FaviconLoader.getFromMemorySync(context, url)
+            ?: iconUrl?.let { withContext(Dispatchers.IO) { PwaIconFetcher.load(it) } }
+            ?: withContext(Dispatchers.IO) { PwaIconFetcher.cached(url) ?: PwaIconFetcher.discover(url) }
             ?: FaviconLoader.loadFaviconForPwaWithRetry(context, url, size = 64)
     }
 
@@ -726,14 +860,14 @@ private fun SuggestionFavicon(url: String) {
         Image(
             bitmap = icon!!.asImageBitmap(),
             contentDescription = null,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(size).clip(RoundedCornerShape(6.dp)),
         )
     } else {
         Icon(
             imageVector = Icons.Default.Language,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(size),
         )
     }
 }

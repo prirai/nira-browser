@@ -24,37 +24,34 @@ Nira (निरा) means pure — शुद्ध / absolute — पूर्�
 
 ## Features
 
-### Core Browsing Experience
+How Nira compares with other Android browsers. Rows cover what sets browsers apart rather than every basic feature (tabs, bookmarks, downloads and so on, which all of them have). Last reviewed December 2026, against current Chrome and Firefox for Android releases and Hermit's public feature pages.
 
-- Uses the GeckoView Engine and features Material 3 Design
-- **Private Browsing** - Built-in private browsing mode with no history or cookie tracking
-- **Multi-Profile System** - Create multiple browser profiles with isolated cookies, sessions, and browsing data
-- **Progressive Web Apps** - Full PWA support with installation, offline capabilities, and app management
-- **Tab groups and bar** - First of its kind support for tab grouping and quick bar for faster navigation
-- **Privacy & Security** - Built-in ad and tracker blocking, enhanced tracking protection and safe browsing
+✅ yes · ◐ partial or limited · ❌ no or not documented
 
-### Complete feature-set
+| | Nira | Firefox | Chrome | Hermit |
+|---|---|---|---|---|
+| Engine | Gecko | Gecko | Blink | Android WebView |
+| Open source | ✅ MPL 2.0 | ✅ | ◐ Chromium only | ❌ |
+| No ads or sponsored content on the home page | ✅ | ◐ sponsored shortcuts, can be turned off | ◐ optional Discover feed with ads | ✅ |
+| Add-ons / extensions | ✅ Android-compatible add-ons, XPI sideloading, custom AMO collection | ✅ Android-compatible add-ons | ❌ no official Android support | ◐ bookmarklets and user scripts (Premium) |
+| uBlock Origin | ✅ | ✅ | ❌ | ❌ |
+| Built-in tracker blocking | ✅ per-category Enhanced Tracking Protection | ✅ | ◐ Better Ads filtering, third-party cookie blocking | ✅ domain blocklist, custom lists Premium |
+| Multiple profiles with isolated cookies and sessions | ✅ coloured, with their own tabs and groups | ❌ | ❌ one profile | ✅ Sandboxes (Premium) |
+| Move tabs and groups between profiles | ✅ | ❌ | ❌ | ❌ |
+| Tab groups | ✅ group-aware tab bar and tab sheet | ✅ | ✅ | ❌ |
+| Install sites as standalone apps | ✅ | ✅ | ✅ | ✅ Lite Apps |
+| Curated app library | ✅ 90+ apps, browsable by category | ❌ | ❌ | ✅ 100+ |
+| Floating back, forward, share and extensions in installed apps | ✅ | ❌ | ❌ | ◐ sidebar quick settings |
+| On-device page translation | ✅ | ✅ | ◐ cloud, via Google Translate | ❌ |
+| Reader mode | ✅ | ✅ | ✅ | ✅ Premium |
+| Top or bottom toolbar | ✅ | ✅ | ◐ bottom in portrait only | ✅ |
+| Custom search engines | ✅ | ✅ | ◐ | ❌ |
+| Sync and send tab | ✅ Firefox Sync | ✅ | ✅ | ◐ manual backup (Premium) |
+| Feed notifications and web monitors | ❌ | ❌ | ❌ | ✅ |
+| Built-in AI assistant | ❌ | ✅ page summaries | ✅ Gemini, US only | ❌ |
+| Maturity | alpha | stable | stable | stable |
 
-- **Tab Groups** support with multiple view modes: list, and bar with groups
-- **Bookmark** support with import/export and folder organization
-- **WebExtension** Support including sideloading from URLs or files (XPI support)
-- **Theming** options including light, dark, material 3 dynamic color themes and amoled
-- **Toolbar Positioning** on top or bottom toolbar
-- **Contextual Toolbar** is a smart toolbar that adapts based on page context
-- **Homepage** shows shortcuts and bookmarks for easy access
-- **Allow showing/hiding** different components of the app for full freedom
-- **Multiple Search Engines** like Google, DuckDuckGo, Bing, Baidu, Brave, Naver, Qwant, Startpage, Yandex and you can add your own search engines with custom URLs
-- Distraction-free **reading** with customizable fonts and colors
-- Convert any **webpage to PDF** with one tap
-- **Custom Tab integration** when opening links from other apps
-- Built-in **download manager** with external downloader support
-- LRU tab navigation by swiping left or right to backward to navigation tabs by their order of recency
-- **Background audio/video** with media session controls
-- **Multiple Language support** - Support for Arabic, French, Italian, Japanese, Polish, Portuguese (BR & PT), Russian, Turkish, Vietnamese, Chinese (CN)
-- Create separate profiles for work, personal, shopping, or any use case with full cookie and data isolation and a unique color and emoji to easily identify profiles
-- Switch between profiles seamlessly without losing your tabs
-- Install web apps as standalone applications with one tap with smart suggestions including binding pwa storage with a specific profile
-- Enable/disable, update, or uninstall PWAs from settings
+Sources: [Firefox for Android release notes](https://www.firefox.com/en-US/firefox/android/161.0/releasenotes/), [Firefox add-ons for Android](https://blog.mozilla.org/en/mozilla/new-extensions-youll-love-now-available-on-firefox-for-android/), [Chrome for Android help](https://support.google.com/chrome/answer/2364824?co=GENIE.Platform%3DAndroid), [Hermit features](https://hermit.chimbori.com/features) and [Hermit comparison](https://hermit.chimbori.com/features/compare). Spot something outdated? Open an issue or a pull request.
 
 ---
 

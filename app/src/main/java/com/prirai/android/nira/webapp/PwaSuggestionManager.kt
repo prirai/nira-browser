@@ -4,49 +4,92 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-
 import com.prirai.android.nira.ext.components
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
- * Manager for PWA suggestions
- * Detects high-quality PWAs and recommends them to users
- * Implements one-time favicon preloading with persistent flag
+ * The Discover catalogue: the bundled, verified web apps plus any the user imported from a
+ * text file of URLs. An import only keeps sites that pass the installability check.
  */
 class PwaSuggestionManager(private val context: Context) {
-    private val _suggestedPwas = MutableLiveData<List<PwaSuggestion>>()
-    val suggestedPwas: LiveData<List<PwaSuggestion>> = _suggestedPwas
-
-    private val _detectionState = MutableLiveData<DetectionState>()
-    val detectionState: LiveData<DetectionState> = _detectionState
-
     private val prefs: SharedPreferences = context.getSharedPreferences(
         "pwa_suggestions_prefs",
         Context.MODE_PRIVATE
     )
 
-    companion object {
-        private const val PREF_ALL_ICONS_LOADED = "allIconsLoaded"
-    }
+    private val _suggestedPwas = MutableLiveData<List<PwaSuggestion>>()
+    val suggestedPwas: LiveData<List<PwaSuggestion>> = _suggestedPwas
 
-    sealed class DetectionState {
-        object Idle : DetectionState()
-        object Detecting : DetectionState()
-        data class SuggestionsReady(val count: Int) : DetectionState()
-        data class Error(val message: String) : DetectionState()
-    }
+    private val _importProgress = MutableLiveData<ImportProgress?>(null)
+    val importProgress: LiveData<ImportProgress?> = _importProgress
+
+    private val _importReport = MutableLiveData<ImportReport?>(null)
+    val importReport: LiveData<ImportReport?> = _importReport
 
     data class PwaSuggestion(
         val url: String,
         val name: String,
-        val description: String
+        val description: String,
+        val iconUrl: String? = null,
+        val category: String = CATEGORY_OTHER
     )
 
+    data class ImportProgress(val done: Int, val total: Int)
+
+    /** Outcome of one import: a row per URL with what happened to it. */
+    data class ImportReport(val rows: List<Row>) {
+        data class Row(val url: String, val outcome: String, val detail: String)
+
+        val added get() = rows.count { it.outcome == "ADDED" }
+        val existing get() = rows.count { it.outcome == "EXISTING" }
+        val rejected get() = rows.count { it.outcome == "REJECTED" || it.outcome == "UNREACHABLE" }
+    }
+
+    @Volatile private var importing = false
+
+    private val imported: MutableList<PwaSuggestion> = loadImported()
+
+    private val catalogue: List<PwaSuggestion> by lazy { bundled() }
+
+    companion object {
+        const val CATEGORY_OTHER = "Other"
+        const val CATEGORY_IMPORTED = "Imported"
+        private const val PREF_IMPORTED = "imported_pwas"
+
+        private val REGION_TAGS = setOf("India", "USA", "UK", "Deutschland", "Popular")
+
+        private val TAG_CATEGORIES = mapOf(
+            "Social" to "Social Media", "Social Content" to "Social Media", "Communication" to "Social Media",
+            "Games" to "Games", "Fun" to "Games",
+            "Music & Videos" to "Music & Video", "Movies and TV" to "Music & Video",
+            "News" to "News", "Weather" to "News",
+            "Shopping" to "Shopping",
+            "Travel" to "Travel",
+            "Tools & Productivity" to "Productivity", "Email" to "Productivity", "Search" to "Productivity",
+            "AI - Artificial Intelligence" to "AI",
+            "Technology" to "Tech & Dev", "Programming" to "Tech & Dev", "Privacy" to "Tech & Dev",
+            "Education" to "Education", "Books" to "Education",
+            "Graphics" to "Design & Photo", "Art and Photography" to "Design & Photo",
+            "Sports" to "Sports",
+            "Food and Cuisine" to "Lifestyle", "Home and Lifestyle" to "Lifestyle",
+            "Banking & Financial" to "Finance",
+        )
+
+        fun categoryFor(tags: List<String>): String =
+            tags.filter { it !in REGION_TAGS }.firstNotNullOfOrNull { TAG_CATEGORIES[it] } ?: CATEGORY_OTHER
+
+        private fun normalize(url: String) = url.lowercase().removePrefix("https://").removePrefix("http://")
+            .removePrefix("www.").trimEnd('/')
+    }
+
     // Predefined list of popular web apps
-    private val highQualityPwas = listOf(
+    private val handPicked = listOf(
         PwaSuggestion(
             url = "https://web.telegram.org/k/",
             name = "Telegram",
@@ -93,11 +136,6 @@ class PwaSuggestionManager(private val context: Context) {
             description = "Virtual whiteboard"
         ),
         PwaSuggestion(
-            url = "https://outlook.live.com/",
-            name = "Outlook",
-            description = "Email and calendar"
-        ),
-        PwaSuggestion(
             url = "https://github.com/",
             name = "GitHub",
             description = "Code hosting platform"
@@ -106,11 +144,6 @@ class PwaSuggestionManager(private val context: Context) {
             url = "https://maps.google.com/",
             name = "Google Maps",
             description = "Maps and navigation"
-        ),
-        PwaSuggestion(
-            url = "https://translate.google.com/",
-            name = "Google Translate",
-            description = "Language translation"
         ),
         PwaSuggestion(
             url = "https://Gemini.google.com/",
@@ -158,111 +191,223 @@ class PwaSuggestionManager(private val context: Context) {
             description = "Geography game"
         ),
         PwaSuggestion(
-            url = "https://play.typeracer.com/",
-            name = "TypeRacer",
-            description = "Typing game"
-        ),
-        PwaSuggestion(
             url = "https://monkeytype.com/",
             name = "Monkeytype",
             description = "Typing test"
         )
     )
 
-    /**
-     * Check if current URL is a suggested PWA
-     */
-    fun checkCurrentUrl(url: String): PwaSuggestion? {
-        return highQualityPwas.find { pwa ->
-            url.contains(pwa.url.replace("https://", "").replace("http://", "").replace("www.", ""))
+    private val handPickedCategories = mapOf(
+        "Telegram" to "Social Media", "Instagram" to "Social Media", "X - Formerly Twitter" to "Social Media",
+        "YouTube Music" to "Music & Video", "Spotify" to "Music & Video", "SoundCloud" to "Music & Video",
+        "Figma" to "Design & Photo", "Canva" to "Design & Photo", "Excalidraw" to "Design & Photo",
+        "Photopea" to "Design & Photo", "Squoosh" to "Design & Photo", "Draw.io" to "Design & Photo",
+        "GitHub" to "Tech & Dev", "Google Maps" to "Travel", "Google Gemini" to "AI",
+        "Ecosia" to "Productivity", "Duolingo" to "Education",
+        "Chess.com" to "Games", "Lichess" to "Games", "GeoGuessr" to "Games", "Monkeytype" to "Games",
+    )
+
+    private fun bundled(): List<PwaSuggestion> {
+        val hermit = try {
+            val arr = JSONArray(context.assets.open("hermit_apps.json").bufferedReader().use { it.readText() })
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val tags = o.optJSONArray("tags")?.let { t -> (0 until t.length()).map { t.getString(it) } }.orEmpty()
+                PwaSuggestion(
+                    url = o.getString("url"),
+                    name = o.getString("name"),
+                    description = tags.joinToString(", "),
+                    iconUrl = o.optString("icon").takeIf { it.isNotEmpty() },
+                    category = categoryFor(tags)
+                )
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val hermitIcons = hermit.filter { it.iconUrl != null }
+        val byHost = hermitIcons.associate { hostOf(it.url) to it.iconUrl }
+        val byName = hermitIcons.associate { it.name.lowercase() to it.iconUrl }
+        val base = handPicked.map {
+            it.copy(
+                category = handPickedCategories[it.name] ?: CATEGORY_OTHER,
+                iconUrl = it.iconUrl ?: byHost[hostOf(it.url)] ?: byName[it.name.lowercase()]
+            )
+        }
+        val seen = base.map { normalize(it.url) }.toMutableSet()
+        val seenHosts = base.map { hostOf(it.url) }.toMutableSet()
+        return base + hermit.filter { seen.add(normalize(it.url)) && seenHosts.add(hostOf(it.url)) }
+    }
+
+    private fun hostOf(url: String) = normalize(url).substringBefore('/')
+
+    /** The bundled/imported icon URL for a site, matched by host, or null. */
+    fun iconUrlFor(url: String): String? {
+        val host = hostOf(url)
+        return (catalogue + synchronized(imported) { imported.toList() })
+            .firstOrNull { it.iconUrl != null && hostOf(it.url) == host }?.iconUrl
+    }
+
+    private fun loadImported(): MutableList<PwaSuggestion> {
+        val raw = prefs.getString(PREF_IMPORTED, null) ?: return mutableListOf()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                PwaSuggestion(
+                    url = o.getString("url"),
+                    name = o.getString("name"),
+                    description = "",
+                    iconUrl = o.optString("icon").takeIf { it.isNotEmpty() },
+                    category = CATEGORY_IMPORTED
+                )
+            }.toMutableList()
+        } catch (_: Exception) {
+            mutableListOf()
         }
     }
 
-    /**
-     * Get all suggested PWAs
-     * Triggers one-time favicon preloading on first launch
-     */
+    private fun saveImported() {
+        val arr = JSONArray()
+        imported.forEach {
+            arr.put(JSONObject().put("url", it.url).put("name", it.name).put("icon", it.iconUrl ?: ""))
+        }
+        prefs.edit().putString(PREF_IMPORTED, arr.toString()).apply()
+    }
+
     fun getAllSuggestedPwas() {
-        _detectionState.value = DetectionState.Detecting
+        _suggestedPwas.value = catalogue + imported
+    }
 
+    fun consumeImportReport() {
+        _importReport.value = null
+    }
+
+    /**
+     * Imports a plain-text list of URLs (one per line; blank lines and `#` comments are ignored).
+     * Sites already in Discover are skipped; the rest are checked and added only if installable.
+     */
+    fun importUrls(text: String) {
+        if (importing) return
+        val urls = text.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .map { if (it.startsWith("http://") || it.startsWith("https://")) it else "https://$it" }
+            .distinct()
+            .toList()
+        if (urls.isEmpty()) {
+            _importReport.value = ImportReport(emptyList())
+            return
+        }
+        importing = true
+        _importProgress.value = ImportProgress(0, urls.size)
         CoroutineScope(Dispatchers.IO).launch {
+            val known = (catalogue + imported).map { normalize(it.url) }.toMutableSet()
+            val rows = java.util.Collections.synchronizedList(mutableListOf<ImportReport.Row>())
+            val gate = Semaphore(12)
+            val geckoGate = Semaphore(3)
+            val engine = context.components.engine
+            val done = java.util.concurrent.atomic.AtomicInteger()
             try {
-                withContext(Dispatchers.Main) {
-                    _suggestedPwas.value = highQualityPwas
-                    _detectionState.value = DetectionState.SuggestionsReady(highQualityPwas.size)
-                }
-
-                // Check if icons already loaded
-                if (!areAllIconsLoaded()) {
-                    // First launch - preload all favicons
-                    preloadAllFaviconsOnce()
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    _detectionState.value = DetectionState.Error("Failed to load suggestions: ${e.message}")
-                }
-            }
-        }
-    }
-
-    /**
-     * Check if all icons have been loaded (persistent flag)
-     */
-    private fun areAllIconsLoaded(): Boolean {
-        return prefs.getInt(PREF_ALL_ICONS_LOADED, 0) == 1
-    }
-
-    /**
-     * Mark all icons as loaded (persistent flag)
-     */
-    private fun markAllIconsLoaded() {
-        prefs.edit().putInt(PREF_ALL_ICONS_LOADED, 1).apply()
-    }
-
-    /**
-     * Reset the icons loaded flag (for testing or manual refresh)
-     */
-    fun resetIconsLoadedFlag() {
-        prefs.edit().putInt(PREF_ALL_ICONS_LOADED, 0).apply()
-    }
-
-    /**
-     * Preload all favicons once on first app launch
-     * This caches all icons to avoid network requests later
-     * Sets persistent flag when complete
-     * Uses Google favicon service for fast CDN loading
-     */
-    private suspend fun preloadAllFaviconsOnce() {
-        withContext(Dispatchers.IO) {
-            var successCount = 0
-            val total = highQualityPwas.size
-
-            highQualityPwas.forEach { pwa ->
-                try {
-                    // Use PWA-optimized loader with Google service for speed
-                    val icon = com.prirai.android.nira.utils.FaviconLoader.loadFaviconForPwa(
-                        context, 
-                        pwa.url,
-                        size = 64
-                    )
-                    if (icon != null) {
-                        successCount++
+                kotlinx.coroutines.coroutineScope {
+                    urls.forEach { url ->
+                        if (!known.add(normalize(url))) {
+                            rows += ImportReport.Row(url, "EXISTING", "Already in Discover")
+                            _importProgress.postValue(ImportProgress(done.incrementAndGet(), urls.size))
+                            return@forEach
+                        }
+                        launch {
+                            gate.withPermit {
+                                try {
+                                    var outcome = PwaChecker.check(url)
+                                    if (outcome !is PwaChecker.Result.Installable) {
+                                        // Static HTML misses JS-injected manifests; let Gecko decide.
+                                        outcome = geckoGate.withPermit {
+                                            try {
+                                                PwaGeckoVerifier.verify(engine, url)
+                                            } catch (_: Exception) {
+                                                PwaChecker.Result.Inconclusive
+                                            }
+                                        }
+                                    }
+                                    when (outcome) {
+                                        is PwaChecker.Result.Installable -> {
+                                            val pwa = PwaSuggestion(
+                                                url = url,
+                                                name = outcome.name?.takeIf { it.isNotBlank() } ?: nameFromHost(url),
+                                                description = "",
+                                                iconUrl = outcome.iconUrl,
+                                                category = CATEGORY_IMPORTED
+                                            )
+                                            synchronized(imported) {
+                                                imported += pwa
+                                                saveImported()
+                                            }
+                                            _suggestedPwas.postValue(catalogue + synchronized(imported) { imported.toList() })
+                                            rows += ImportReport.Row(url, "ADDED", pwa.name)
+                                        }
+                                        is PwaChecker.Result.NotInstallable ->
+                                            rows += ImportReport.Row(url, "REJECTED", outcome.reason)
+                                        PwaChecker.Result.Inconclusive ->
+                                            rows += ImportReport.Row(url, "UNREACHABLE", "Could not load the site")
+                                    }
+                                } finally {
+                                    _importProgress.postValue(ImportProgress(done.incrementAndGet(), urls.size))
+                                }
+                            }
+                        }
                     }
-                } catch (e: Exception) {
-                    // Continue even if some icons fail to load
                 }
+            } finally {
+                importing = false
+                _importProgress.postValue(null)
+                _importReport.postValue(ImportReport(rows.toList()))
             }
-
-            // Mark as complete even if some failed (prevents retry storms)
-            markAllIconsLoaded()
         }
     }
 
-    /**
-     * Reset suggestions
-     */
-    fun reset() {
-        _detectionState.value = DetectionState.Idle
-        _suggestedPwas.value = emptyList()
+    private fun nameFromHost(url: String): String {
+        val host = android.net.Uri.parse(url).host.orEmpty().removePrefix("www.")
+        val parts = host.split('.')
+        val label = if (parts.size >= 2) parts[parts.size - 2] else host
+        return label.replaceFirstChar { it.uppercase() }
+    }
+
+    /** CSV of the last import: one row per URL with its outcome. */
+    fun reportCsv(report: ImportReport): String {
+        fun esc(v: String) = "\"" + v.replace("\"", "\"\"") + "\""
+        return buildString {
+            append("outcome,url,detail\n")
+            report.rows.sortedBy { it.outcome }.forEach {
+                append(listOf(it.outcome, it.url, it.detail).joinToString(",") { v -> esc(v) })
+                append('\n')
+            }
+        }
+    }
+
+    /** Writes the import report to the public Downloads folder; returns the file name, or null on failure. */
+    fun saveReportToDownloads(report: ImportReport): String? {
+        val name = "nira-pwa-import-" +
+            java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".csv"
+        val bytes = reportCsv(report).toByteArray(Charsets.UTF_8)
+        return try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/csv")
+                    put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = context.contentResolver.insert(
+                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
+                ) ?: return null
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return null
+            } else {
+                val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                dir.mkdirs()
+                java.io.File(dir, name).writeBytes(bytes)
+            }
+            name
+        } catch (_: Exception) {
+            null
+        }
     }
 }

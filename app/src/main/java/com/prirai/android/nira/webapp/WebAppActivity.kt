@@ -44,6 +44,11 @@ class WebAppActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_webapp)
 
+        // Extension popups opened from the overlay need a host in this window too.
+        lifecycle.addObserver(
+            mozilla.components.support.webextensions.WebExtensionPopupObserver(components.store, ::openExtensionPopup)
+        )
+
         // Configure system bars
         setupSystemBars()
 
@@ -105,6 +110,12 @@ class WebAppActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun openExtensionPopup(extension: mozilla.components.browser.state.state.WebExtensionState) {
+        com.prirai.android.nira.addons.WebExtensionPopupFragment().apply {
+            arguments = Bundle().apply { putString("web_extension_id", extension.id) }
+        }.show(supportFragmentManager, "web_extension_popup")
     }
 
     private suspend fun getProfileIdForUrl(url: String): String = withContext(Dispatchers.IO) {

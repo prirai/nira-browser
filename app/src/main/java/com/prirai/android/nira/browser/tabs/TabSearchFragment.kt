@@ -197,7 +197,7 @@ class TabSearchFragment : BottomSheetDialogFragment() {
                         )
             }
             .map { tab ->
-                val profileId = tab.contextId?.removePrefix("profile_") ?: ""
+                val profileId = BrowserProfile.profileIdOf(tab.contextId)
                 val profile = allProfiles.find { it.id == profileId }
                 val group = allGroups.find { it.tabIds.contains(tab.id) }
                 SearchResultItem.TabResult(

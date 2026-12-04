@@ -1,0 +1,790 @@
+[
+{
+"name": "2048",
+"url": "https://2048-opera-pwa.surge.sh/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/2048.png",
+"tags": [
+"Games"
+]
+},
+{
+"name": "APK Mirror",
+"url": "https://www.apkmirror.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/APK%20Mirror.png",
+"tags": [
+"Technology"
+]
+},
+{
+"name": "Addy.io",
+"url": "https://addy.io/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Addy.io.png",
+"tags": [
+"Privacy",
+"Email"
+]
+},
+{
+"name": "Air Horner",
+"url": "https://airhorner.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Air%20Horner.png",
+"tags": [
+"Fun"
+]
+},
+{
+"name": "AlternativeTo",
+"url": "https://alternativeto.net/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/AlternativeTo.png",
+"tags": [
+"Technology"
+]
+},
+{
+"name": "Android Hilfe",
+"url": "https://www.android-hilfe.de/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Android%20Hilfe.png",
+"tags": [
+"Technology",
+"Deutschland"
+]
+},
+{
+"name": "Apple Music",
+"url": "https://music.apple.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Apple%20Music.png",
+"tags": [
+"Music & Videos"
+]
+},
+{
+"name": "Apple TV",
+"url": "https://tv.apple.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Apple%20TV.png",
+"tags": [
+"Movies and TV"
+]
+},
+{
+"name": "Atlas Obscura",
+"url": "https://www.atlasobscura.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Atlas%20Obscura.png",
+"tags": [
+"Travel"
+]
+},
+{
+"name": "BBC",
+"url": "https://bbc.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/BBC.png",
+"tags": [
+"Popular",
+"News",
+"UK"
+]
+},
+{
+"name": "Bleacher Report",
+"url": "https://bleacherreport.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Bleacher%20Report.png",
+"tags": [
+"Sports"
+]
+},
+{
+"name": "Chat GPT",
+"url": "https://chatgpt.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Chat%20GPT.png",
+"tags": [
+"AI - Artificial Intelligence"
+]
+},
+{
+"name": "Claude AI",
+"url": "https://claude.ai/chat",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Claude%20AI.png",
+"tags": [
+"AI - Artificial Intelligence"
+]
+},
+{
+"name": "Clean Up Pictures",
+"url": "https://cleanup.pictures/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Clean%20Up%20Pictures.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "CricInfo",
+"url": "https://cricinfo.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/CricInfo.png",
+"tags": [
+"Sports",
+"India"
+]
+},
+{
+"name": "Deviant Art",
+"url": "https://deviantart.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Deviant%20Art.png",
+"tags": [
+"Art and Photography"
+]
+},
+{
+"name": "Duolingo",
+"url": "https://www.duolingo.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Duolingo.png",
+"tags": [
+"Education"
+]
+},
+{
+"name": "ESPN",
+"url": "https://www.espn.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/ESPN.png",
+"tags": [
+"Sports"
+]
+},
+{
+"name": "Excalidraw",
+"url": "https://excalidraw.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Excalidraw.png",
+"tags": [
+"Graphics",
+"Tools & Productivity"
+]
+},
+{
+"name": "Fandango",
+"url": "https://mobile.fandango.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Fandango.png",
+"tags": [
+"Movies and TV",
+"USA"
+]
+},
+{
+"name": "FastMail",
+"url": "https://www.fastmail.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/FastMail.png",
+"tags": [
+"Email"
+]
+},
+{
+"name": "Figma",
+"url": "https://www.figma.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Figma.png",
+"tags": [
+"Graphics"
+]
+},
+{
+"name": "FlipKart",
+"url": "https://flipkart.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/FlipKart.png",
+"tags": [
+"Shopping",
+"India"
+]
+},
+{
+"name": "Flipboard",
+"url": "https://flipboard.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Flipboard.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Framer",
+"url": "https://framer.com/projects/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Framer.png",
+"tags": [
+"Graphics"
+]
+},
+{
+"name": "FutureMe",
+"url": "https://www.futureme.org/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/FutureMe.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Gemini",
+"url": "https://gemini.google.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Gemini.png",
+"tags": [
+"AI - Artificial Intelligence"
+]
+},
+{
+"name": "GitHub",
+"url": "https://github.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/GitHub.png",
+"tags": [
+"Programming"
+]
+},
+{
+"name": "Gizmodo",
+"url": "https://gizmodo.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Gizmodo.png",
+"tags": [
+"Technology"
+]
+},
+{
+"name": "Google AI Studio",
+"url": "https://aistudio.google.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Google%20AI%20Studio.png",
+"tags": [
+"AI - Artificial Intelligence"
+]
+},
+{
+"name": "Google Apps Script",
+"url": "https://script.google.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Google%20Apps%20Script.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Google Maps",
+"url": "https://www.google.com/maps/?force=qVTs2FOxxTmHHo79-pwa",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Google%20Maps.png",
+"tags": [
+"Popular",
+"Travel"
+]
+},
+{
+"name": "Google News",
+"url": "https://news.google.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Google%20News.png",
+"tags": [
+"News"
+]
+},
+{
+"name": "Groupon",
+"url": "https://groupon.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Groupon.png",
+"tags": [
+"Shopping"
+]
+},
+{
+"name": "Guitar Tuner",
+"url": "https://guitar-tuner.appspot.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Guitar%20Tuner.png",
+"tags": [
+"Music & Videos"
+]
+},
+{
+"name": "HEY",
+"url": "https://app.hey.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/HEY.png",
+"tags": [
+"Email"
+]
+},
+{
+"name": "Heise",
+"url": "https://www.heise.de/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Heise.png",
+"tags": [
+"News"
+]
+},
+{
+"name": "IRCTC",
+"url": "https://irctc.co.in/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/IRCTC.png",
+"tags": [
+"Travel",
+"India"
+]
+},
+{
+"name": "Inbox Attack",
+"url": "https://andreasbovens.github.io/inbox-attack/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Inbox%20Attack.png",
+"tags": [
+"Games"
+]
+},
+{
+"name": "Jabong",
+"url": "https://www.jabong.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Jabong.png",
+"tags": [
+"Shopping",
+"India"
+]
+},
+{
+"name": "JustDial",
+"url": "https://justdial.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/JustDial.png",
+"tags": [
+"Search",
+"Shopping",
+"Food and Cuisine",
+"India"
+]
+},
+{
+"name": "Le Chat",
+"url": "https://chat.mistral.ai/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Le%20Chat.png",
+"tags": [
+"AI - Artificial Intelligence"
+]
+},
+{
+"name": "Letterboxd",
+"url": "https://letterboxd.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Letterboxd.png",
+"tags": [
+"Social",
+"Movies and TV"
+]
+},
+{
+"name": "Libby",
+"url": "https://libbyapp.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Libby.png",
+"tags": [
+"Education",
+"Music & Videos",
+"Books",
+"USA"
+]
+},
+{
+"name": "Lichess",
+"url": "https://lichess.org/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Lichess.png",
+"tags": [
+"Games"
+]
+},
+{
+"name": "Life Hacker",
+"url": "https://lifehacker.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Life%20Hacker.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Linear",
+"url": "https://linear.app/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Linear.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Malware Tips",
+"url": "https://malwaretips.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Malware%20Tips.png",
+"tags": [
+"Technology"
+]
+},
+{
+"name": "Mastodon",
+"url": "https://mastodon.social/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Mastodon.png",
+"tags": [
+"Popular",
+"Social",
+"News"
+]
+},
+{
+"name": "MoneyControl",
+"url": "https://moneycontrol.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/MoneyControl.png",
+"tags": [
+"Banking & Financial",
+"India"
+]
+},
+{
+"name": "Myntra",
+"url": "https://myntra.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Myntra.png",
+"tags": [
+"Shopping",
+"India"
+]
+},
+{
+"name": "NDTV",
+"url": "https://www.ndtv.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/NDTV.png",
+"tags": [
+"News",
+"India"
+]
+},
+{
+"name": "NHL",
+"url": "https://www.nhl.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/NHL.png",
+"tags": [
+"Sports",
+"USA"
+]
+},
+{
+"name": "NOS.nl",
+"url": "https://nos.nl",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/NOS.nl.png",
+"tags": [
+"News"
+]
+},
+{
+"name": "Nerdle",
+"url": "https://nerdlegame.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Nerdle.png",
+"tags": [
+"Games"
+]
+},
+{
+"name": "Notes",
+"url": "https://sii.im/playground/notes/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Notes.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "OkCupid",
+"url": "https://m.okcupid.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/OkCupid.png",
+"tags": [
+"Social"
+]
+},
+{
+"name": "Open Library",
+"url": "https://openlibrary.org/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Open%20Library.png",
+"tags": [
+"Education",
+"Books"
+]
+},
+{
+"name": "PairDrop",
+"url": "https://pairdrop.net/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/PairDrop.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Plex",
+"url": "https://plex.tv/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Plex.png",
+"tags": [
+"Movies and TV"
+]
+},
+{
+"name": "Poki",
+"url": "https://poki.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Poki.png",
+"tags": [
+"Popular",
+"Games",
+"Fun"
+]
+},
+{
+"name": "Proton Mail",
+"url": "https://mail.proton.me/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Proton%20Mail.png",
+"tags": [
+"Email"
+]
+},
+{
+"name": "QRCode Scanner",
+"url": "https://qrcodescan.in/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/QRCode%20Scanner.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Quikr",
+"url": "https://quikr.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Quikr.png",
+"tags": [
+"Shopping",
+"India"
+]
+},
+{
+"name": "Quordle",
+"url": "https://www.merriam-webster.com/games/quordle/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Quordle.png",
+"tags": [
+"Games"
+]
+},
+{
+"name": "Reddit",
+"url": "https://www.reddit.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Reddit.png",
+"tags": [
+"Popular",
+"Social"
+]
+},
+{
+"name": "Replit",
+"url": "https://replit.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Replit.png",
+"tags": [
+"Programming"
+]
+},
+{
+"name": "ShopClues",
+"url": "https://shopclues.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/ShopClues.png",
+"tags": [
+"Shopping",
+"India"
+]
+},
+{
+"name": "Slate",
+"url": "https://slate.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Slate.png",
+"tags": [
+"News"
+]
+},
+{
+"name": "SoundCloud",
+"url": "https://soundcloud.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/SoundCloud.png",
+"tags": [
+"Music & Videos"
+]
+},
+{
+"name": "Spiegel",
+"url": "https://www.spiegel.de/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Spiegel.png",
+"tags": [
+"News"
+]
+},
+{
+"name": "Spotify",
+"url": "https://open.spotify.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Spotify.png",
+"tags": [
+"Music & Videos"
+]
+},
+{
+"name": "Strudel",
+"url": "https://strudel.cc/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Strudel.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Suno",
+"url": "https://suno.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Suno.png",
+"tags": [
+"Music & Videos"
+]
+},
+{
+"name": "Swiggy",
+"url": "https://www.swiggy.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Swiggy.png",
+"tags": [
+"Food and Cuisine"
+]
+},
+{
+"name": "Telegram",
+"url": "https://web.telegram.org",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Telegram.png",
+"tags": [
+"Communication"
+]
+},
+{
+"name": "Time",
+"url": "https://time.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Time.png",
+"tags": [
+"News"
+]
+},
+{
+"name": "Todoist",
+"url": "https://todoist.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Todoist.png",
+"tags": [
+"Tools & Productivity"
+]
+},
+{
+"name": "Trakt.tv",
+"url": "https://trakt.tv/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Trakt.tv.png",
+"tags": [
+"Movies and TV"
+]
+},
+{
+"name": "Trulia",
+"url": "https://m.trulia.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Trulia.png",
+"tags": [
+"Home and Lifestyle"
+]
+},
+{
+"name": "Tumblr",
+"url": "https://tumblr.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Tumblr.png",
+"tags": [
+"Social"
+]
+},
+{
+"name": "Uber",
+"url": "https://m.uber.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Uber.png",
+"tags": [
+"Travel"
+]
+},
+{
+"name": "Unsplash",
+"url": "https://unsplash.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Unsplash.png",
+"tags": [
+"Art and Photography"
+]
+},
+{
+"name": "Voyager for Lemmy",
+"url": "https://vger.app/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Voyager%20for%20Lemmy.png",
+"tags": [
+"Popular",
+"Social",
+"Fun",
+"Social Content"
+]
+},
+{
+"name": "Weather Channel",
+"url": "https://weather.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Weather%20Channel.png",
+"tags": [
+"Weather"
+]
+},
+{
+"name": "Wikiwand",
+"url": "https://www.wikiwand.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Wikiwand.png",
+"tags": [
+"Education"
+]
+},
+{
+"name": "Windy",
+"url": "https://www.windy.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Windy.png",
+"tags": [
+"Weather"
+]
+},
+{
+"name": "Yahoo! Finance",
+"url": "https://finance.yahoo.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Yahoo!%20Finance.png",
+"tags": [
+"News"
+]
+},
+{
+"name": "YouTube Music",
+"url": "https://music.youtube.com",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/YouTube%20Music.png",
+"tags": [
+"Music & Videos"
+]
+},
+{
+"name": "Zee5",
+"url": "https://www.zee5.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Zee5.png",
+"tags": [
+"Movies and TV",
+"India"
+]
+},
+{
+"name": "Zomato",
+"url": "https://zomato.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/Zomato.png",
+"tags": [
+"Travel",
+"Food and Cuisine",
+"India"
+]
+},
+{
+"name": "eBay",
+"url": "https://m.ebay.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/eBay.png",
+"tags": [
+"Shopping"
+]
+},
+{
+"name": "tldraw",
+"url": "https://www.tldraw.com/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/tldraw.png",
+"tags": [
+"Graphics"
+]
+},
+{
+"name": "v0",
+"url": "https://v0.app/",
+"icon": "https://hermit.chimbori.com/lite-apps/icons/v0.png",
+"tags": [
+"Programming"
+]
+}
+]

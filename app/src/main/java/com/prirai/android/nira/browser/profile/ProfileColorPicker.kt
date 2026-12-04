@@ -101,28 +101,19 @@ fun profileLabelColor(background: Color): Color {
 /** A profile colour pair: [icon] is the primary (foreground) and [background] the secondary. */
 private data class ColorPair(val icon: Long, val background: Long)
 
-// Every pair keeps at least 3:1 contrast between icon and background.
+// Each pair is one hue: a lighter shade as the icon and a darker shade as the
+// background, always at least 3:1 apart.
 private val COLOR_PAIRS = listOf(
-    ColorPair(0xFF202124, 0xFFFFFFFF),
     ColorPair(0xFFFFFFFF, 0xFF202124),
-    ColorPair(0xFF0B3D91, 0xFFD2E3FC),
+    ColorPair(0xFFD5DEE8, 0xFF3B4A5E),
     ColorPair(0xFFD2E3FC, 0xFF1A56C4),
-    ColorPair(0xFF0D5C3A, 0xFFC8F0DA),
-    ColorPair(0xFFC8F0DA, 0xFF1E7B4F),
-    ColorPair(0xFF7A1F2B, 0xFFFFD9DE),
-    ColorPair(0xFFFFD9DE, 0xFFB3263E),
-    ColorPair(0xFF5A2C00, 0xFFFFE0B2),
-    ColorPair(0xFFFFE0B2, 0xFF9A4A00),
-    ColorPair(0xFF4A1E7A, 0xFFE9D7FF),
-    ColorPair(0xFFE9D7FF, 0xFF6B3FB0),
-    ColorPair(0xFF004F58, 0xFFC4F1F5),
     ColorPair(0xFFC4F1F5, 0xFF00707C),
-    ColorPair(0xFF6B1E50, 0xFFFFD6EE),
+    ColorPair(0xFFC8F0DA, 0xFF1E7B4F),
+    ColorPair(0xFFFFF3B0, 0xFF8A6D00),
+    ColorPair(0xFFFFE0B2, 0xFF9A4A00),
+    ColorPair(0xFFFFD9DE, 0xFFB3263E),
     ColorPair(0xFFFFD6EE, 0xFF9C2A74),
-    ColorPair(0xFF3B3B00, 0xFFF3F0A6),
-    ColorPair(0xFF1A1A1A, 0xFFFFD54F),
-    ColorPair(0xFF1B2A41, 0xFF9FB8D6),
-    ColorPair(0xFFFFF4CC, 0xFF2E3A59),
+    ColorPair(0xFFE9D7FF, 0xFF6B3FB0),
 )
 
 /**

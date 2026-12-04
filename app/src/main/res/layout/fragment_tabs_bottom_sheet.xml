@@ -114,34 +114,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingStart="20dp"
-                android:paddingEnd="12dp" />
-
-            <!-- Divider -->
-            <View
-                android:layout_width="1dp"
-                android:layout_height="match_parent"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="12dp"
-                android:background="?attr/colorOnPrimaryContainer"
-                android:alpha="0.2" />
-
-            <!-- FAB for new tab (right side) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/newTabFab"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="56dp"
-                android:text="New Tab"
-                android:textColor="?attr/colorOnPrimaryContainer"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="20dp"
-                app:icon="@drawable/ic_round_add"
-                app:iconTint="?attr/colorOnPrimaryContainer"
-                app:backgroundTint="?attr/colorPrimaryContainer"
-                app:cornerRadius="28dp"
-                android:contentDescription="New tab" />
+                android:paddingEnd="20dp" />
 
         </LinearLayout>
 

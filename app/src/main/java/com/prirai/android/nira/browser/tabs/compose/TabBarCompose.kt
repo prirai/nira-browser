@@ -570,7 +570,7 @@ private fun TabPill(
             .width(pillWidth),
         shape = RoundedCornerShape(12.dp),
         color = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
+            focusedTabColor()
         } else {
             Color.Transparent
         }

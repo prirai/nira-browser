@@ -68,6 +68,7 @@ fun NiraSheetHeader(
     actions: @Composable RowScope.() -> Unit = {},
     showDragHandle: Boolean = true,
     titleMaxLines: Int = Int.MAX_VALUE,
+    showClose: Boolean = true,
 ) {
     Column(modifier = modifier) {
         if (showDragHandle) {
@@ -127,14 +128,16 @@ fun NiraSheetHeader(
                 }
             }
             actions()
-            IconButton(
-                onClick = onClose,
-                modifier = if (closeButtonSize != null) Modifier.size(closeButtonSize) else Modifier,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.close),
-                )
+            if (showClose) {
+                IconButton(
+                    onClick = onClose,
+                    modifier = if (closeButtonSize != null) Modifier.size(closeButtonSize) else Modifier,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.close),
+                    )
+                }
             }
         }
 

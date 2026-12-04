@@ -4,6 +4,7 @@ import com.prirai.android.nira.ext.components
 import mozilla.components.concept.engine.Engine
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -36,7 +37,8 @@ class WebAppManager(private val context: Context) {
         icon: Bitmap?,
         themeColor: String?,
         backgroundColor: String?,
-        profileId: String = "default"
+        profileId: String = "default",
+        appType: String = WebAppEntity.TYPE_PWA
     ): Long {
         val webApp = WebAppEntity(
             id = UUID.randomUUID().toString(),
@@ -50,7 +52,8 @@ class WebAppManager(private val context: Context) {
             lastUsedDate = System.currentTimeMillis(),
             launchCount = 0,
             isEnabled = true,
-            profileId = profileId
+            profileId = profileId,
+            appType = appType
         )
 
         return webAppDatabase.webAppDao().insert(webApp)
@@ -212,8 +215,14 @@ data class WebAppEntity(
     val lastUsedDate: Long,
     val launchCount: Int,
     val isEnabled: Boolean,
-    val profileId: String = "default" // Associated profile, defaults to "default"
-)
+    val profileId: String = "default", // Associated profile, defaults to "default"
+    @ColumnInfo(defaultValue = "pwa") val appType: String = TYPE_PWA
+) {
+    companion object {
+        const val TYPE_PWA = "pwa"
+        const val TYPE_CUSTOM = "custom"
+    }
+}
 
 /**
  * Database Access Object for WebApps
@@ -257,7 +266,7 @@ interface WebAppDao {
 /**
  * Room Database for WebApps
  */
-@Database(entities = [WebAppEntity::class], version = 3)
+@Database(entities = [WebAppEntity::class], version = 4)
 abstract class WebAppDatabase : RoomDatabase() {
     abstract fun webAppDao(): WebAppDao
 
@@ -280,6 +289,12 @@ abstract class WebAppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE web_apps ADD COLUMN appType TEXT NOT NULL DEFAULT 'pwa'")
+            }
+        }
+
         fun getDatabase(context: Context): WebAppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -287,7 +302,7 @@ abstract class WebAppDatabase : RoomDatabase() {
                     WebAppDatabase::class.java,
                     "web_apps_database"
                 )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
                 INSTANCE = instance
                 instance

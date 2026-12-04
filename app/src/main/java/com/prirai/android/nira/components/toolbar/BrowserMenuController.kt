@@ -39,6 +39,40 @@ class DefaultBrowserToolbarMenuController(
     private val currentSession
         get() = store.state.findCustomTabOrSelectedTab(customTabSessionId)
 
+    /** Shows the profile dialog, then installs the current page as a PWA or a custom app. */
+    private fun installAsApp(appType: String) {
+        val session = currentSession ?: return
+        com.prirai.android.nira.webapp.WebAppInstallDialog(
+            context = activity,
+            lifecycleOwner = activity,
+            appName = session.content.title.takeIf { it.isNotBlank() } ?: session.content.url,
+            appUrl = session.content.url,
+            defaultProfileId = activity.getCurrentProfileId()
+        ) { selectedProfileId ->
+            MainScope().launch {
+                val icon = activity.components.icons.loadIcon(
+                    mozilla.components.browser.icons.IconRequest(url = session.content.url)
+                ).await()?.bitmap
+                val installed = com.prirai.android.nira.webapp.WebAppInstaller.installPwa(
+                    activity, session, null, icon, selectedProfileId, appType
+                )
+                android.widget.Toast.makeText(
+                    activity,
+                    activity.getString(if (installed) R.string.app_installed else R.string.web_app_already_installed),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                if (installed && appType == com.prirai.android.nira.webapp.WebAppEntity.TYPE_CUSTOM) {
+                    activity.startActivity(
+                        Intent(activity, com.prirai.android.nira.webapp.WebAppActivity::class.java).apply {
+                            putExtra(com.prirai.android.nira.webapp.WebAppActivity.EXTRA_WEB_APP_URL, session.content.url)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+                        }
+                    )
+                }
+            }
+        }.show()
+    }
+
     override fun handleToolbarItemInteraction(item: ToolbarMenu.Item) {
         val sessionUseCases = activity.components.sessionUseCases
 
@@ -115,55 +149,7 @@ class DefaultBrowserToolbarMenuController(
                     .show(activity.supportFragmentManager, com.prirai.android.nira.browser.TranslationsBottomSheet.TAG)
             }
 
-            is ToolbarMenu.Item.InstallWebApp -> {
-                currentSession?.let { session ->
-                    // Get current profile as default
-                    val currentProfileId = activity.getCurrentProfileId()
-                    
-                    // Show Material 3 dialog with profile selection
-                    val dialog = com.prirai.android.nira.webapp.WebAppInstallDialog(
-                        context = activity,
-                        lifecycleOwner = activity,
-                        appName = session.content.title ?: session.content.url,
-                        appUrl = session.content.url,
-                        defaultProfileId = currentProfileId
-                    ) { selectedProfileId ->
-                        MainScope().launch {
-                            // Load icon for installation
-                            val icon = activity.components.icons.loadIcon(
-                                mozilla.components.browser.icons.IconRequest(
-                                    url = session.content.url
-                                )
-                            ).await()?.bitmap
-                            
-                            // Install with selected profile
-                            val installed = com.prirai.android.nira.webapp.WebAppInstaller.installPwa(
-                                activity,
-                                session,
-                                null,
-                                icon,
-                                selectedProfileId
-                            )
-                            
-                            if (installed) {
-                                android.widget.Toast.makeText(
-                                    activity,
-                                    activity.getString(R.string.app_installed),
-                                    android.widget.Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-                                android.widget.Toast.makeText(
-                                    activity,
-                                    activity.getString(R.string.web_app_already_installed),
-                                    android.widget.Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    }
-                    
-                    dialog.show()
-                }
-            }
+            is ToolbarMenu.Item.InstallWebApp -> installAsApp(com.prirai.android.nira.webapp.WebAppEntity.TYPE_PWA)
 
             is ToolbarMenu.Item.Print -> {
                 store.state.selectedTab?.let {
@@ -175,31 +161,7 @@ class DefaultBrowserToolbarMenuController(
                 activity.components.sessionUseCases.saveToPdf.invoke()
             }
 
-            is ToolbarMenu.Item.AddToHomeScreen -> {
-                currentSession?.let { session ->
-                    MainScope().launch {
-                        // Get icon
-                        val icon = activity.components.icons.loadIcon(
-                            mozilla.components.browser.icons.IconRequest(
-                                url = session.content.url
-                            )
-                        ).await()?.bitmap
-                        
-                        // Add regular shortcut using our custom installer
-                        com.prirai.android.nira.webapp.WebAppInstaller.addToHomescreen(
-                            activity,
-                            session,
-                            icon
-                        )
-                        
-                        android.widget.Toast.makeText(
-                            activity,
-                            "Shortcut added",
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            }
+            is ToolbarMenu.Item.AddToHomeScreen -> installAsApp(com.prirai.android.nira.webapp.WebAppEntity.TYPE_CUSTOM)
 
             is ToolbarMenu.Item.Share -> {
                 MainScope().launch {

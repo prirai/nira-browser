@@ -254,6 +254,13 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             android.util.Log.w("NiraUpdate", "UpdateScheduler.ensureScheduled failed", t)
         }
 
+        com.prirai.android.nira.webapp.PwaIconFetcher.init(this)
+        try {
+            com.prirai.android.nira.webapp.WebAppUpdateWorker.ensureScheduled(this@BrowserApp)
+        } catch (t: Throwable) {
+            android.util.Log.w("WebAppManager", "WebAppUpdateWorker.ensureScheduled failed", t)
+        }
+
         // fxaAuthFeature needs to be touched on Main before any FxA redirect
         // URL is processed by AppRequestInterceptor, because its lazy init
         // wires up `appRequestInterceptor.fxaInterceptor`. The old code did
