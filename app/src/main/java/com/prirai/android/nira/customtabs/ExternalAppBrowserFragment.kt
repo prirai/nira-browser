@@ -177,10 +177,8 @@ class ExternalAppBrowserFragment : Fragment(), UserInteractionHandler, ActivityR
     
     private fun setupEdgeToEdge() {
         // No-op pass-through kept for call-site stability: the real inset
-        // handling lives in setupCustomTabContentPadding (system bars) and
-        // setupKeyboardAdjustment (IME). Registering another listener here
-        // would only be replaced by the keyboard listener further down
-        // onViewCreated anyway.
+        // handling lives in setupCustomTabContentPadding (system bars). The
+        // IME is left to GeckoView, which scrolls the focused field into view.
     }
     
     private fun initializeFeatures(sessionId: String) {
@@ -375,33 +373,6 @@ class ExternalAppBrowserFragment : Fragment(), UserInteractionHandler, ActivityR
         // Downloads wait for confirmation in the downloads window; open it for custom tabs too.
         com.prirai.android.nira.downloads.DownloadsDialogFragment.showOnNewDownloads(this)
 
-        // Setup keyboard adjustment
-        setupKeyboardAdjustment()
-    }
-    
-    /**
-     * Adjusts engine view bottom padding when keyboard appears to prevent content overlap.
-     * Uses WindowInsets to detect keyboard visibility and automatically adjust layout.
-     */
-    private fun setupKeyboardAdjustment() {
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.browserLayout) { _, insets ->
-            val imeInsets = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
-            val systemBarsInsets = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-
-            val keyboardHeight = (imeInsets.bottom - systemBarsInsets.bottom).coerceAtLeast(0)
-            val layoutParams = binding.swipeRefresh.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-                ?: return@setOnApplyWindowInsetsListener insets
-
-            if (layoutParams.bottomMargin != keyboardHeight) {
-                layoutParams.bottomMargin = keyboardHeight
-                binding.swipeRefresh.layoutParams = layoutParams
-                binding.swipeRefresh.requestLayout()
-            }
-
-            insets
-        }
-
-        androidx.core.view.ViewCompat.requestApplyInsets(binding.browserLayout)
     }
     
     /**
@@ -450,7 +421,7 @@ class ExternalAppBrowserFragment : Fragment(), UserInteractionHandler, ActivityR
 
         // System bar on the side opposite the header. Registered on the
         // fragment root (not browserLayout) so the keyboard listener
-        // registered later in setupKeyboardAdjustment cannot replace it.
+        // other insets listeners cannot replace it.
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val systemBars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
             oppositeSystemBarPaddingPx = if (headerAtBottom) systemBars.top else systemBars.bottom

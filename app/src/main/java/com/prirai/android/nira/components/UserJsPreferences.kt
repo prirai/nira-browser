@@ -31,7 +31,8 @@ object UserJsPreferences {
     private const val CONFIG_FILE_NAME = "gecko_privacy_config.json"
 
     // ── Prefs applied via GeckoView config JSON file ──────────────────────────
-    // (No typed builder/setter API exists for these in GeckoView 148.)
+    // (No typed builder/setter API exists for these prefs; see the GeckoRuntimeSettings
+    // and ContentBlocking.Settings APIs before adding any here.)
 
     private val privacyPrefs = mapOf<String, Any>(
         // Disables navigator.sendBeacon — prevents silent background data leakage

@@ -1,20 +1,19 @@
 package com.prirai.android.nira.update
 
-import android.content.ClipData
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
+import android.content.pm.PackageInstaller
 import android.util.Log
-import androidx.core.content.FileProvider
+import android.widget.Toast
 import java.io.File
 
 /**
  * Hands the downloaded APK off to the system package installer.
  *
  * The actual bytes-to-install flow is Android's responsibility - we
- * only grant it a FileProvider URI and dispatch an
- * [Intent.ACTION_VIEW]. The system installer then:
+ * only stream the APK into a session. The system installer then:
  *   1. Verifies the APK signature against the currently-installed
  *      Nira signature. A mismatch (e.g. the user flashed a release
  *      build after sideloading a debug build) is rejected with a
@@ -23,30 +22,22 @@ import java.io.File
  *      the version diff and permissions delta.
  *   3. Rolls the APK into the installed app on tap.
  *
- * We don't try to be clever with [PackageInstaller] session-based
- * installs: the ACTION_VIEW path works on every supported Android
- * version, keeps the OS in charge of the trust decision, and
- * requires no `UPDATE_PACKAGES_WITHOUT_USER_ACTION` manifest flag
- * (which is restricted to installer packages like Play Store).
+ * A [PackageInstaller] session is used rather than ACTION_VIEW on a
+ * FileProvider URI: some installers fail to read the cache URI and
+ * report "Could not fetch package info". The user still confirms
+ * the install via the system prompt.
  *
- * # Required manifest additions
- *   - `android.permission.REQUEST_INSTALL_PACKAGES`
- *   - a FileProvider authority of `${applicationId}.updateprovider`
- *     scoped to the updates directory in cacheDir
- *
- * See branch 10's manifest edits.
+ * Requires `android.permission.REQUEST_INSTALL_PACKAGES` and the
+ * [UpdateInstallReceiver] manifest entry.
  */
 internal object UpdateInstaller {
 
     private const val TAG = "NiraUpdateInstall"
-    private const val MIME_APK = "application/vnd.android.package-archive"
 
     /**
-     * Launch the system installer for [apk]. Returns `true` if the
-     * intent was dispatched (the install UI should appear), `false`
-     * if we could not resolve a FileProvider or the intent found
-     * no activity to handle it (very unusual - every stock Android
-     * ships a package installer).
+     * Stage [apk] in a PackageInstaller session and commit it. Returns
+     * `true` if the session was committed (the install prompt follows),
+     * `false` if the file is missing or the session could not be created.
      */
     fun installApk(context: Context, apk: File): Boolean {
         if (!apk.exists() || apk.length() <= 0) {
@@ -54,52 +45,57 @@ internal object UpdateInstaller {
             return false
         }
 
-        val authority = "${context.packageName}.updateprovider"
-        val uri: Uri = try {
-            FileProvider.getUriForFile(context, authority, apk)
-        } catch (t: Throwable) {
-            Log.w(TAG, "FileProvider.getUriForFile failed for $authority / ${apk.path}", t)
-            return false
-        }
-
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, MIME_APK)
-            // ClipData lets the installer forward the read grant to its internal activities.
-            clipData = ClipData.newRawUri("", uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
-        }
-
-        // The installer re-launches its own staging activity; grant read access to every
-        // package that can handle the intent so that hop can still open the FileProvider URI.
-        context.packageManager.queryIntentActivities(intent, 0).forEach { info ->
-            try {
-                context.grantUriPermission(
-                    info.activityInfo.packageName,
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            } catch (t: Throwable) {
-                Log.w(TAG, "grantUriPermission failed for ${info.activityInfo.packageName}", t)
-            }
-        }
-
-        val resolved = intent.resolveActivity(context.packageManager)
-        if (resolved == null) {
-            Log.w(TAG, "no installer activity found to handle ACTION_VIEW on $uri")
-            return false
-        }
-
+        val appContext = context.applicationContext
+        val installer = appContext.packageManager.packageInstaller
         return try {
-            context.startActivity(intent)
-            Log.i(TAG, "install intent dispatched for ${apk.name}")
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                .apply { setSize(apk.length()) }
+            val sessionId = installer.createSession(params)
+            installer.openSession(sessionId).use { session ->
+                apk.inputStream().use { input ->
+                    session.openWrite("nira-update.apk", 0, apk.length()).use { out ->
+                        input.copyTo(out)
+                        session.fsync(out)
+                    }
+                }
+                val callback = PendingIntent.getBroadcast(
+                    appContext,
+                    sessionId,
+                    Intent(appContext, UpdateInstallReceiver::class.java).setPackage(appContext.packageName),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                )
+                session.commit(callback.intentSender)
+            }
+            Log.i(TAG, "install session $sessionId committed for ${apk.name}")
             true
         } catch (t: Throwable) {
-            Log.w(TAG, "startActivity for installer failed", t)
+            Log.w(TAG, "PackageInstaller session failed", t)
             false
+        }
+    }
+}
+
+/** Receives PackageInstaller status; launches the system confirmation prompt when needed. */
+class UpdateInstallReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        when (status) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    confirm?.let { context.startActivity(it) }
+                } catch (t: Throwable) {
+                    Log.w("NiraUpdateInstall", "could not launch install confirmation", t)
+                }
+            }
+            PackageInstaller.STATUS_SUCCESS -> Log.i("NiraUpdateInstall", "install succeeded")
+            else -> {
+                Log.w("NiraUpdateInstall", "install failed: status=$status $message")
+                Toast.makeText(context, "Update failed: ${message ?: "status $status"}", Toast.LENGTH_LONG).show()
+            }
         }
     }
 }

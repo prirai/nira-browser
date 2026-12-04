@@ -1166,9 +1166,27 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
             webContentPositionManager?.initialize()
         }
         
-        // Make browserLayout pass insets through to children
-        ViewCompat.setOnApplyWindowInsetsListener(binding.browserLayout) { _, insets ->
-            insets
+        // Keyboard: same approach as Fenix. AC's ImeInsetsSynchronizer waits for the IME animation
+        // to finish before shrinking the fragment, so the web content is resized once (not per frame).
+        mozilla.components.support.ktx.android.view.ImeInsetsSynchronizer.setup(
+            targetView = binding.root,
+            insetsSource = binding.browserLayout,
+            synchronizeViewWithIME = false,
+            onIMEAnimationStarted = { showing, _ ->
+                if (!showing) setKeyboardMargin(0)
+            },
+            onIMEAnimationFinished = { showing, height ->
+                if (showing || height == 0) setKeyboardMargin(height)
+            },
+        )
+    }
+
+    private fun setKeyboardMargin(bottom: Int) {
+        val root = _binding?.root ?: return
+        val params = root.layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
+        if (params.bottomMargin != bottom) {
+            params.bottomMargin = bottom
+            root.requestLayout()
         }
     }
     

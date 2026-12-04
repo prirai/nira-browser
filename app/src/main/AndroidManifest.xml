@@ -296,6 +296,10 @@
       </intent-filter>
     </activity>
 
+    <receiver
+            android:name="com.prirai.android.nira.update.UpdateInstallReceiver"
+            android:exported="false" />
+
     <!-- FileProvider for sharing exported profile ZIP files -->
     <provider
             android:name="androidx.core.content.FileProvider"

@@ -177,17 +177,16 @@ class WebAppActivity : AppCompatActivity() {
             window.statusBarColor = themeColor
         }
         
-        // Pad the container by the system bars and the keyboard. The container consumes the insets,
-        // so the keyboard has to be handled here or fields under it would never scroll into view.
+        // Pad the container by the system bars only. The keyboard is left to GeckoView: resizing
+        // the engine view for the IME changes the viewport and makes some pages blur the field.
         findViewById<View>(R.id.webapp_container)?.let { container ->
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(container) { v, insets ->
                 val bars = insets.getInsets(
                     androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                         androidx.core.view.WindowInsetsCompat.Type.displayCutout()
                 )
-                val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
-                v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
-                androidx.core.view.WindowInsetsCompat.CONSUMED
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
             }
         }
     }

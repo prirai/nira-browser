@@ -3,7 +3,6 @@ package com.prirai.android.nira.browser
 import android.view.View
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import mozilla.components.concept.engine.EngineView
 
@@ -12,7 +11,9 @@ import mozilla.components.concept.engine.EngineView
  * 
  * This manager:
  * - Applies padding to engine view for system bars (status bar, navigation bar)
- * - Handles keyboard (IME) appearance with smooth animations
+ * - Deliberately leaves the keyboard (IME) alone: GeckoView reads the IME inset itself and
+ *   scrolls the focused field into view. Resizing the engine view for the keyboard changes
+ *   the layout viewport, which makes sites like Telegram Web blur the field and close it.
  * - Follows Android best practices for edge-to-edge display
  */
 class WebContentPositionManager(
@@ -23,7 +24,6 @@ class WebContentPositionManager(
     private val getBottomToolbarHeight: () -> Int
 ) {
     
-    private var lastImeInset = 0
     private var statusBarHeight = 0
     private var navigationBarHeight = 0
     
@@ -38,9 +38,6 @@ class WebContentPositionManager(
             handleWindowInsets(insets)
             insets
         }
-        
-        // Setup IME (keyboard) animation listener for smooth transitions
-        setupKeyboardAnimation()
         
         // Force initial insets application
         rootView.post {
@@ -67,7 +64,7 @@ class WebContentPositionManager(
     }
     
     /**
-     * Handle window insets for keyboard (IME) and system bars
+     * Handle window insets for system bars
      */
     private fun handleWindowInsets(insets: WindowInsetsCompat) {
         // Get system bars insets (status bar at top, navigation bar at bottom)
@@ -78,50 +75,8 @@ class WebContentPositionManager(
         
         // Update engine view padding with system bar insets
         updateEnginePadding()
-        
-        // Get keyboard (IME) insets
-        val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-        
-        // Calculate visible keyboard height (IME minus navigation bar)
-        val visibleImeHeight = maxOf(0, ime.bottom - navigationBarHeight)
-        
-        // When keyboard appears, set bottom margin on swipeRefreshView
-        // to push content above keyboard without black bar
-        if (visibleImeHeight > 0 && visibleImeHeight != lastImeInset) {
-            val layoutParams = swipeRefreshView.layoutParams as? CoordinatorLayout.LayoutParams ?: return
-            layoutParams.bottomMargin = visibleImeHeight
-            swipeRefreshView.layoutParams = layoutParams
-            swipeRefreshView.requestLayout()
-            lastImeInset = visibleImeHeight
-        } else if (visibleImeHeight == 0 && lastImeInset > 0) {
-            // Keyboard hidden, restore to no margin
-            val layoutParams = swipeRefreshView.layoutParams as? CoordinatorLayout.LayoutParams ?: return
-            layoutParams.bottomMargin = 0
-            swipeRefreshView.layoutParams = layoutParams
-            swipeRefreshView.requestLayout()
-            lastImeInset = 0
-        }
     }
-    
-    /**
-     * Setup smooth keyboard animation handling
-     */
-    private fun setupKeyboardAnimation() {
-        ViewCompat.setWindowInsetsAnimationCallback(
-            swipeRefreshView,
-            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
-                override fun onProgress(
-                    insets: WindowInsetsCompat,
-                    runningAnimations: List<WindowInsetsAnimationCompat>
-                ): WindowInsetsCompat {
-                    // Smooth animation during keyboard appearance
-                    handleWindowInsets(insets)
-                    return insets
-                }
-            }
-        )
-    }
-    
+
     /**
      * Manually trigger update (useful when toolbar visibility changes)
      */
@@ -135,6 +90,5 @@ class WebContentPositionManager(
     fun destroy() {
         isDestroyed = true
         ViewCompat.setOnApplyWindowInsetsListener(rootView, null)
-        ViewCompat.setWindowInsetsAnimationCallback(swipeRefreshView, null)
     }
 }
