@@ -47,14 +47,13 @@ class ProfileMiddleware(
                 // and site storage carry across external-app VIEW intents without
                 // the two getting split into separate Gecko contexts. Only named
                 // user profiles get a `profile_<id>` tag; private mode gets `"private"`.
-                val isPrivate = action.tab.content.private || profileManager.isPrivateMode()
+                // The tab's own private flag decides, not the global private-mode flag: external
+                // intents create normal tabs even while private mode is on, and tagging those
+                // "private" would hide them from every tab bar.
+                val isPrivate = action.tab.content.private
                 val currentProfile = profileManager.getActiveProfile()
 
-                val contextId: String? = when {
-                    isPrivate -> "private"
-                    currentProfile.isDefault || currentProfile.id == "default" -> null
-                    else -> "profile_${currentProfile.id}"
-                }
+                val contextId = BrowserProfile.contextIdFor(currentProfile, isPrivate)
 
                 if (contextId == null && action.tab.contextId == null) {
                     // Nothing to overwrite; let the action through as-is.

@@ -48,7 +48,7 @@ class ProfileManager(private val context: Context) {
 
     private val _profilesVersion = MutableStateFlow(0)
 
-    /** Bumps whenever a profile is created, edited or deleted so UI can re-read profile styling. */
+    /** Bumps whenever a profile is created, edited, deleted or becomes active so UI can re-read profile styling. */
     val profilesVersion: StateFlow<Int> = _profilesVersion.asStateFlow()
 
     companion object {
@@ -106,6 +106,10 @@ class ProfileManager(private val context: Context) {
      */
     fun getAllProfiles(): List<BrowserProfile> {
         val json = prefs.getString(KEY_PROFILES, null)
+        val defaultProfile = getDefaultProfile()
+        val cached = profilesCache
+        if (cached != null && cached.json == json && cached.default == defaultProfile) return cached.profiles
+
         val profiles = if (json != null) {
             parseProfilesJson(json)
         } else {
@@ -113,18 +117,34 @@ class ProfileManager(private val context: Context) {
         }
 
         // Always ensure default profile exists
-        val defaultProfile = getDefaultProfile()
-        return if (profiles.none { it.id == defaultProfile.id }) {
+        val result = if (profiles.none { it.id == defaultProfile.id }) {
             listOf(defaultProfile) + profiles
         } else {
             profiles
         }
+        profilesCache = ProfilesCache(json, defaultProfile, result)
+        return result
     }
+
+    private class ProfilesCache(val json: String?, val default: BrowserProfile, val profiles: List<BrowserProfile>)
+
+    // Read on every tab-bar/theme pass, so parse only when the stored JSON actually changes.
+    @Volatile
+    private var profilesCache: ProfilesCache? = null
+
+    @Volatile
+    private var defaultCache: Pair<String?, BrowserProfile>? = null
 
     /** The built-in default profile with the user's saved colour / icon applied. */
     fun getDefaultProfile(): BrowserProfile {
+        val json = prefs.getString(KEY_DEFAULT_STYLE, null)
+        defaultCache?.let { if (it.first == json) return it.second }
+        return parseDefaultProfile(json).also { defaultCache = json to it }
+    }
+
+    private fun parseDefaultProfile(json: String?): BrowserProfile {
         val base = BrowserProfile.getDefaultProfile()
-        val json = prefs.getString(KEY_DEFAULT_STYLE, null) ?: return base
+        json ?: return base
         return try {
             val obj = JSONObject(json)
             base.copy(
@@ -170,6 +190,7 @@ class ProfileManager(private val context: Context) {
      */
     fun setActiveProfile(profile: BrowserProfile) {
         prefs.edit { putString(KEY_ACTIVE_PROFILE_ID, profile.id) }
+        _profilesVersion.value++
         // Reuse the long-lived ioScope instead of allocating a one-shot
         // CoroutineScope per call. The previous pattern leaked a tiny amount
         // of coroutine machinery on every profile switch and skipped
@@ -180,6 +201,21 @@ class ProfileManager(private val context: Context) {
         }
     }
     
+    /**
+     * Points private mode and the active profile at the partition of [tab], so the tab
+     * is guaranteed to be listed by the tab bar. Unknown profiles fall back to default.
+     */
+    fun syncToTab(tab: mozilla.components.browser.state.state.TabSessionState) {
+        if (tab.content.private) {
+            if (!isPrivateMode()) setPrivateMode(true)
+            return
+        }
+        if (isPrivateMode()) setPrivateMode(false)
+        val profileId = BrowserProfile.profileIdOf(tab.contextId)
+        if (getActiveProfile().id == profileId) return
+        setActiveProfile(getAllProfiles().find { it.id == profileId } ?: getDefaultProfile())
+    }
+
     /**
      * Create a new profile
      */
@@ -256,7 +292,9 @@ class ProfileManager(private val context: Context) {
      * Set private browsing mode
      */
     fun setPrivateMode(isPrivate: Boolean) {
+        val changed = isPrivateMode() != isPrivate
         prefs.edit { putBoolean(KEY_LAST_PRIVATE_PROFILE, isPrivate) }
+        if (changed) _profilesVersion.value++
     }
     
     private fun saveProfiles(profiles: List<BrowserProfile>) {

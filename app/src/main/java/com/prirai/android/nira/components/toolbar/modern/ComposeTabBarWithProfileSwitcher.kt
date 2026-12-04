@@ -1,5 +1,6 @@
 package com.prirai.android.nira.components.toolbar.modern
 
+
 import android.content.Context
 import android.util.AttributeSet
 import android.widget.FrameLayout
@@ -95,7 +96,10 @@ class ComposeTabBarWithProfileSwitcher @JvmOverloads constructor(
             val prefs = com.prirai.android.nira.preferences.UserPreferences(context)
             val isAmoledActive = prefs.amoledMode
             
-            NiraTheme(amoledMode = isAmoledActive) {
+            NiraTheme(
+                isPrivateMode = com.prirai.android.nira.ui.theme.rememberPrivateMode(),
+                amoledMode = isAmoledActive
+            ) {
                 TabBarWithProfileSwitcherContent()
             }
         }
@@ -124,20 +128,8 @@ class ComposeTabBarWithProfileSwitcher @JvmOverloads constructor(
 
         // Filter tabs based on current profile - this will update when browserState changes
         val tabs = remember(browserState.value.tabs, currentProfile, isPrivateMode) {
-            browserState.value.tabs.filter { tab ->
-                val tabIsPrivate = tab.content.private
-                if (tabIsPrivate != isPrivateMode) {
-                    false
-                } else if (isPrivateMode) {
-                    tab.contextId == "private"
-                } else {
-                    val expectedContextId = "profile_${currentProfile.id}"
-                    if (currentProfile.id == "default") {
-                        (tab.contextId == expectedContextId) || (tab.contextId == null)
-                    } else {
-                        tab.contextId == expectedContextId
-                    }
-                }
+            browserState.value.tabs.filter {
+                BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode)
             }
         }
 

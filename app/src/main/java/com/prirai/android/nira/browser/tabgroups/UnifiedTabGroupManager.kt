@@ -645,7 +645,8 @@ class UnifiedTabGroupManager private constructor(private val context: Context) {
         newTabId: String,
         newTabUrl: String,
         sourceTabId: String?,
-        sourceTabUrl: String?
+        sourceTabUrl: String?,
+        contextId: String? = null
     ) = withContext(Dispatchers.IO) {
         // Only proceed if we have source information
         if (sourceTabId == null || sourceTabUrl == null) {
@@ -663,9 +664,13 @@ class UnifiedTabGroupManager private constructor(private val context: Context) {
         if (sourceGroupId != null) {
             // Add new tab to the same group as source
             addTabToGroup(newTabId, sourceGroupId)
+            // Repairs groups created without a contextId, which non-default profiles hide.
+            if (contextId != null && groupsCache[sourceGroupId]?.contextId != contextId) {
+                updateGroup(sourceGroupId, contextId = contextId)
+            }
         } else {
             // Source tab is not in a group, create a new group for both
-            createGroup(tabIds = listOf(sourceTabId, newTabId))
+            createGroup(tabIds = listOf(sourceTabId, newTabId), contextId = contextId)
         }
     }
 

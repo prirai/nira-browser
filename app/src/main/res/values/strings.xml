@@ -34,6 +34,7 @@
         translatable="false"
     >site_exceptions</string>
   <string name="key_homepage_type" translatable="false">homepage_type</string>
+  <string name="key_open_links_in_apps" translatable="false">open_links_in_apps</string>
   <string name="key_move_navbar" translatable="false">move_navbar</string>
   <string
         name="key_use_custom_collection"
@@ -209,13 +210,8 @@
 <string name="jump_back_in">Jump Back In</string>
 <string name="recently_closed">Recently Closed</string>
 <string name="private_browsing">Private Browsing</string>
-<string name="private_browsing_does">What Private Browsing Does</string>
-<string name="private_browsing_does_desc">Your browsing history, cookies, and site data won\'t be saved after you close all private tabs.</string>
-<string name="private_downloads_bookmarks">Downloads and Bookmarks</string>
-<string name="private_downloads_bookmarks_desc">Files you download and bookmarks you create will be kept even after closing private tabs.</string>
-<string name="private_activity_visible">Your Activity is Still Visible To</string>
-<string name="private_activity_visible_desc">Websites you visit, your internet service provider, and your network administrator can still see your browsing activity.</string>
-<string name="private_browsing_note">Note: Private browsing doesn\'t make you anonymous online. For enhanced privacy, consider using a VPN.</string>
+<string name="private_browsing_desc">History and cookies are cleared when you close all private tabs. It doesn\'t make you anonymous to websites or your network.</string>
+<string name="private_browsing_myths">Common myths about private browsing</string>
 <string name="untitled">Untitled</string>
 <string name="save">Save</string>
 <string name="app_icon">App icon</string>
@@ -392,6 +388,14 @@
   <string name="translations_enabled_summary">Offer to translate pages in another language</string>
   <string name="translate_page">Translate page</string>
   <string name="show_original_page">Show original</string>
+  <string name="unable_to_save_to_pdf_error">Unable to generate PDF</string>
+  <string name="unable_to_print_page_error">Unable to print page</string>
+  <string name="pdf_saved">Saved to Downloads</string>
+  <string name="translate_from">Translate from</string>
+  <string name="translate_to">Translate to</string>
+  <string name="translate_select_language">Select language</string>
+  <string name="translating">Translating…</string>
+  <string name="translate_failed">Translation failed. Check your connection and try again.</string>
     <string name="stop">Stop</string>
   <string name="install">Install</string>
   <string name="cancel">Cancel</string>
@@ -569,6 +573,13 @@
     <item>@string/none</item>
     <item>@string/homepage_background_gallery</item>
     <item>@string/homepage_background_url</item>
+  </string-array>
+
+  <string name="open_links_in_apps">Open links in apps</string>
+  <string-array name="open_links_in_apps_choices" translatable="false">
+    <item>Ask before opening</item>
+    <item>Always</item>
+    <item>Never</item>
   </string-array>
 
   <string name="move_navbar">Move address bar to top</string>
@@ -977,6 +988,7 @@
     <string name="mozac_feature_toolbar_back_button">Back</string>
     <string name="mozac_feature_toolbar_forward_button">Forward</string>
     <string name="scan_qr_code">Scan QR code</string>
+    <string name="site_info">Site info</string>
     <string name="change_search_engine">Change Search Engine</string>
 <plurals name="multiselect_count">
     <item quantity="one">%1$d selected</item>

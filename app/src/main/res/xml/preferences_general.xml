@@ -45,6 +45,12 @@
             app:icon="@drawable/mozac_ic_home_24"
             app:singleLineTitle="false"/>
 
+        <Preference
+            app:key="@string/key_open_links_in_apps"
+            app:title="@string/open_links_in_apps"
+            app:icon="@drawable/mozac_ic_external_link_24"
+            app:singleLineTitle="false"/>
+
         <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="@string/key_desktop_mode_default"
             app:title="@string/desktop_mode_default"

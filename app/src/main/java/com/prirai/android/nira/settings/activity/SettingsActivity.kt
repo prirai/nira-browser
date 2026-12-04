@@ -35,6 +35,14 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 .beginTransaction()
                 .replace(R.id.container, SettingsFragment())
                 .commit()
+            // Deep link straight into a settings page; back returns to the main list.
+            intent.getStringExtra(EXTRA_OPEN_FRAGMENT)?.let { className ->
+                supportFragmentManager.beginTransaction()
+                    .replace(R.id.container, supportFragmentManager.fragmentFactory.instantiate(classLoader, className))
+                    .addToBackStack(null)
+                    .commit()
+                intent.getStringExtra(EXTRA_OPEN_TITLE)?.let { title = it }
+            }
         }
 
         // add back arrow to toolbar
@@ -89,5 +97,10 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
         title = pref.title
         
         return true
+    }
+
+    companion object {
+        const val EXTRA_OPEN_FRAGMENT = "open_fragment"
+        const val EXTRA_OPEN_TITLE = "open_title"
     }
 }

@@ -66,6 +66,7 @@ fun Fragment.showNiraDialog(content: @Composable (onDismiss: () -> Unit) -> Unit
             darkTheme = ThemeManager.isDarkMode(activity),
             amoledMode = prefs.amoledMode,
             dynamicColor = prefs.dynamicColors,
+            profileTint = false,
         ) {
             content { host.dismiss() }
         }
@@ -113,6 +114,7 @@ internal fun showNiraInfoDialog(context: Context, title: String, textRes: Int) {
             darkTheme = ThemeManager.isDarkMode(activity),
             amoledMode = prefs.amoledMode,
             dynamicColor = prefs.dynamicColors,
+            profileTint = false,
         ) {
             NiraAlertDialog(
                 onDismissRequest = { host.dismiss() },

@@ -117,10 +117,7 @@ class BrowserToolbarView(
                 elevation = resources.getDimension(R.dimen.browser_fragment_toolbar_elevation)
 
                 display.setUrlBackground(
-                    androidx.appcompat.content.res.AppCompatResources.getDrawable(
-                        container.context,
-                        R.drawable.toolbar_background
-                    )
+                    com.prirai.android.nira.ui.theme.ProfileTheme.urlPillDrawable(container.context)
                 )
 
                 // Inset the URL pill 8dp on each side. Nira does not populate

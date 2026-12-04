@@ -1,6 +1,20 @@
 package com.prirai.android.nira.webapp
 
 import android.os.Bundle
+import android.os.Environment
+import android.view.Gravity
+import com.prirai.android.nira.downloads.DownloadService
+import com.prirai.android.nira.downloads.DownloadsDialogFragment
+import com.prirai.android.nira.preferences.UserPreferences
+import mozilla.components.browser.state.action.CustomTabListAction
+import mozilla.components.browser.state.action.EngineAction
+import mozilla.components.browser.state.state.createCustomTab
+import mozilla.components.feature.downloads.DownloadsFeature
+import mozilla.components.feature.downloads.manager.FetchDownloadManager
+import mozilla.components.feature.prompts.PromptFeature
+import mozilla.components.feature.session.SessionFeature
+import mozilla.components.feature.sitepermissions.SitePermissionsFeature
+import mozilla.components.support.utils.DefaultDownloadFileUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +29,8 @@ import mozilla.components.browser.engine.gecko.GeckoEngineView
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.window.WindowRequest
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
+import mozilla.components.feature.app.links.AppLinksFeature
+import mozilla.components.feature.search.SearchFeature
 import androidx.core.net.toUri
 
 /**
@@ -26,6 +42,9 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
     companion object {
         private const val ARG_WEB_APP_URL = "web_app_url"
         private const val ARG_PROFILE_ID = "profile_id"
+        private const val REQUEST_CODE_DOWNLOAD_PERMISSIONS = 1
+        private const val REQUEST_CODE_PROMPT_PERMISSIONS = 2
+        private const val REQUEST_CODE_APP_PERMISSIONS = 3
 
         fun newInstance(url: String, profileId: String = "default"): WebAppFragment {
             return WebAppFragment().apply {
@@ -43,6 +62,13 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
     private var startUrl: String? = null
     private var canGoBack: Boolean = false
     private val contextMenuIntegration = ViewBoundFeatureWrapper<ContextMenuIntegration>()
+    private val sessionFeature = ViewBoundFeatureWrapper<SessionFeature>()
+    private val appLinksFeature = ViewBoundFeatureWrapper<AppLinksFeature>()
+    private val searchFeature = ViewBoundFeatureWrapper<SearchFeature>()
+    private val downloadsFeature = ViewBoundFeatureWrapper<DownloadsFeature>()
+    private val promptsFeature = ViewBoundFeatureWrapper<PromptFeature>()
+    private val sitePermissionsFeature = ViewBoundFeatureWrapper<SitePermissionsFeature>()
+    private var storeTabId: String? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -66,9 +92,6 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
             activity?.finish()
             return
         }
-        
-        // Setup context menu integration
-        setupContextMenu(view)
         
         
         // Create a session with the specified profile context
@@ -96,12 +119,16 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
                 // Register as observer to track navigation
                 engineSession?.register(this@WebAppFragment)
                 
-                // Link the engine session to the view
-                engineView.render(engineSession!!)
-                
-                // Load the URL
-                engineSession?.loadUrl(url)
-                
+                // Register the PWA as a custom tab (never shown in the tab list) so store-driven
+                // features (downloads, prompts, permissions) work like in custom tabs.
+                val components = requireContext().components
+                val tab = createCustomTab(url).copy(contextId = contextId)
+                storeTabId = tab.id
+                components.store.dispatch(CustomTabListAction.AddCustomTabAction(tab))
+                components.store.dispatch(EngineAction.LinkEngineSessionAction(tab.id, engineSession!!))
+                setupStoreFeatures(view, tab.id)
+                setupContextMenu(view, tab.id)
+                        
             } catch (e: Exception) {
                 activity?.finish()
             }
@@ -118,9 +145,138 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
             }
         }
         engineSession?.unregister(this)
+        storeTabId?.let { requireContext().components.store.dispatch(CustomTabListAction.RemoveCustomTabAction(it)) }
+        storeTabId = null
+        engineView.setActivityContext(null)
         engineView.release()
         engineSession?.close()
         engineSession = null
+    }
+
+    private fun setupStoreFeatures(view: View, tabId: String) {
+        val components = requireContext().components
+        val appContext = requireContext().applicationContext
+
+        sessionFeature.set(
+            feature = SessionFeature(
+                components.store,
+                components.sessionUseCases.goBack,
+                components.sessionUseCases.goForward,
+                engineView,
+                tabId
+            ),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+
+        downloadsFeature.set(
+            feature = DownloadsFeature(
+                appContext,
+                store = components.store,
+                useCases = components.downloadsUseCases,
+                fragmentManager = childFragmentManager,
+                shouldForwardToThirdParties = { UserPreferences(requireContext()).promptExternalDownloader },
+                downloadFileUtils = DefaultDownloadFileUtils(
+                    context = appContext,
+                    downloadLocation = {
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).path
+                    }
+                ),
+                downloadManager = FetchDownloadManager(
+                    appContext,
+                    components.store,
+                    DownloadService::class,
+                    notificationsDelegate = components.notificationsDelegate
+                ),
+                tabId = tabId,
+                onNeedToRequestPermissions = { permissions ->
+                    requestPermissions(permissions, REQUEST_CODE_DOWNLOAD_PERMISSIONS)
+                }
+            ),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+        DownloadsDialogFragment.showOnNewDownloads(this)
+
+
+        engineView.selectionActionDelegate =
+            com.prirai.android.nira.integration.CustomSurfaceSupport
+                .selectionDelegate(requireActivity(), components.store, tabId)
+        engineView.setActivityContext(
+            mozilla.components.support.locale.ActivityContextWrapper.getOriginalContext(requireActivity())
+        )
+        searchFeature.set(
+            feature = com.prirai.android.nira.integration.CustomSurfaceSupport
+                .searchFeature(requireActivity(), components.store, tabId),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+
+        appLinksFeature.set(
+            feature = AppLinksFeature(
+                requireContext(),
+                store = components.store,
+                sessionId = tabId,
+                fragmentManager = parentFragmentManager,
+                launchInApp = { UserPreferences(requireContext()).shouldLaunchInApp(isCustomTab = true) },
+                shouldPrompt = { UserPreferences(requireContext()).shouldPromptOpenInApp() },
+                alwaysOpenCheckboxAction = {
+                    UserPreferences(requireContext()).openLinksInApps = UserPreferences.OPEN_LINKS_ALWAYS
+                },
+                loadUrlUseCase = components.sessionUseCases.loadUrl
+            ),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+
+        promptsFeature.set(
+            feature = PromptFeature(
+                fragment = this,
+                store = components.store,
+                customTabId = tabId,
+                tabsUseCases = components.tabsUseCases,
+                fragmentManager = childFragmentManager,
+                fileUploadsDirCleaner = components.fileUploadsDirCleaner,
+                onNeedToRequestPermissions = { permissions ->
+                    requestPermissions(permissions, REQUEST_CODE_PROMPT_PERMISSIONS)
+                }
+            ),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+
+        sitePermissionsFeature.set(
+            feature = SitePermissionsFeature(
+                context = requireContext(),
+                storage = components.permissionStorage,
+                fragmentManager = childFragmentManager,
+                promptsStyling = SitePermissionsFeature.PromptsStyling(
+                    gravity = Gravity.CENTER,
+                    shouldWidthMatchParent = true,
+                    positiveButtonBackgroundColor = R.color.secondary_icon,
+                    positiveButtonTextColor = android.R.color.white
+                ),
+                dialogConfig = SitePermissionsFeature.DialogConfig(shouldPreselectDoNotAskAgain = true),
+                sessionId = tabId,
+                onNeedToRequestPermissions = { permissions ->
+                    requestPermissions(permissions, REQUEST_CODE_APP_PERMISSIONS)
+                },
+                onShouldShowRequestPermissionRationale = { shouldShowRequestPermissionRationale(it) },
+                store = components.store,
+                coroutineScope = viewLifecycleOwner.lifecycleScope
+            ),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        when (requestCode) {
+            REQUEST_CODE_DOWNLOAD_PERMISSIONS -> downloadsFeature.get()?.onPermissionsResult(permissions, grantResults)
+            REQUEST_CODE_PROMPT_PERMISSIONS -> promptsFeature.get()?.onPermissionsResult(permissions, grantResults)
+            REQUEST_CODE_APP_PERMISSIONS -> sitePermissionsFeature.get()?.onPermissionsResult(permissions, grantResults)
+        }
     }
     
     override fun onWindowRequest(windowRequest: WindowRequest) {
@@ -162,7 +318,7 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
      * Initializes context menu integration for PWA to allow long-press actions on links.
      * Provides options like copy link, share, open in new tab, save image, etc.
      */
-    private fun setupContextMenu(view: View) {
+    private fun setupContextMenu(view: View, tabId: String) {
         val components = requireContext().components
         
         contextMenuIntegration.set(
@@ -173,7 +329,7 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
                 tabsUseCases = components.tabsUseCases,
                 contextMenuUseCases = components.contextMenuUseCases,
                 parentView = view,
-                sessionId = null, // PWAs don't use session IDs from store
+                sessionId = tabId,
                 engineView = engineView
             ),
             owner = this,

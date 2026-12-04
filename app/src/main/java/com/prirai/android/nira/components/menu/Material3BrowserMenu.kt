@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.findViewTreeViewModelStoreOwner
@@ -169,6 +170,7 @@ class Material3BrowserMenu(
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
             setContent {
                 NiraTheme(
+                    isPrivateMode = com.prirai.android.nira.browser.profile.ProfileManager.getInstance(context).isPrivateMode(),
                     darkTheme = darkTheme,
                     amoledMode = prefs.amoledMode,
                     dynamicColor = prefs.dynamicColors,
@@ -301,15 +303,34 @@ class Material3BrowserMenu(
  * One composable per legacy view-holder type, each at a fixed height so the
  * popup position math in [Material3BrowserMenu.show] stays exact.
  */
+private val LocalMenuBackground = androidx.compose.runtime.compositionLocalOf {
+    androidx.compose.ui.graphics.Color.Unspecified
+}
+
 @Composable
 private fun BrowserMenuContent(items: List<MenuItem>, onDismiss: () -> Unit) {
     val shape = MaterialTheme.shapes.medium
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // AMOLED keeps the toolbar black; otherwise a lower container than the toolbars so the popup stands apart.
+    val menuColor = if (com.prirai.android.nira.theme.ThemeManager.isAmoledActive(context)) {
+        androidx.compose.ui.graphics.Color.Black
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val borderColor = androidx.compose.ui.graphics.Color(
+        com.prirai.android.nira.ui.theme.ProfileTheme.tintedForActive(
+            context, MaterialTheme.colorScheme.outline.toArgb(), 0.3f
+        )
+    )
     Surface(
         modifier = Modifier.width(MENU_WIDTH_DP.dp),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 1.dp,
+        color = menuColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
     ) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalMenuBackground provides menuColor) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -331,6 +352,7 @@ private fun BrowserMenuContent(items: List<MenuItem>, onDismiss: () -> Unit) {
                 }
             }
         }
+      }
     }
 }
 
@@ -559,7 +581,7 @@ private fun MenuGridRow(item: MenuItem.GridRow, onDismiss: () -> Unit) {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 8.dp),
                         thickness = DIVIDER_THICKNESS,
-                        color = MaterialTheme.colorScheme.outlineVariant,
+                        color = LocalMenuBackground.current,
                     )
                 }
                 Row(modifier = Modifier.height(QUAD_CELL_HEIGHT)) {
@@ -588,7 +610,7 @@ private fun MenuQuadCellDivider() {
     VerticalDivider(
         modifier = Modifier.padding(vertical = 8.dp),
         thickness = DIVIDER_THICKNESS,
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = LocalMenuBackground.current,
     )
 }
 

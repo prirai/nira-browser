@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import com.prirai.android.nira.browser.BrowsingMode
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.state.content.DownloadState
@@ -130,6 +132,12 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
         
         // Update toolbar styling for private mode
         updateToolbarForPrivateMode()
+
+        // Re-tint toolbar and system bars when the active profile changes
+        viewLifecycleOwner.lifecycleScope.launch {
+            com.prirai.android.nira.browser.profile.ProfileManager.getInstance(requireContext())
+                .profilesVersion.drop(1).collect { updateToolbarForPrivateMode() }
+        }
     }
     
     private fun updateToolbarForPrivateMode() {
@@ -146,22 +154,10 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
     }
     
     private fun updateStatusBarForPrivateMode(isPrivate: Boolean) {
-        val window = requireActivity().window
-        if (isPrivate) {
-            val purpleColor = android.graphics.Color.parseColor("#6200EE")
-            window.statusBarColor = purpleColor
-        } else {
-            // Reset to theme color
-            val typedValue = android.util.TypedValue()
-            requireContext().theme.resolveAttribute(
-                com.google.android.material.R.attr.colorSurface, 
-                typedValue, 
-                true
-            )
-            window.statusBarColor = typedValue.data
-        }
+        requireActivity().window.statusBarColor =
+            com.prirai.android.nira.theme.ThemeManager.getSurfaceColor(requireContext())
     }
-    
+
     private fun applyThemeColors() {
         val bgColor = com.prirai.android.nira.theme.ThemeManager.getBackgroundColor(requireContext())
         
@@ -256,6 +252,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                     state.selectedTabId?.let { tabId ->
                         lruManager.onTabSelected(tabId)
                     }
+                    refreshEngineViewport()
                     
                     // Update toolbar profile context based on selected tab
                     val selectedTab = state.tabs.find { it.id == state.selectedTabId }
@@ -263,40 +260,18 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                         // Update toolbar for private mode if needed
                         updateToolbarForPrivateMode()
                         
-                        // Get the profile for this tab
-                        val tabContextId = tab.contextId
+                        // Keep private mode and the active profile in step with the selected tab so
+                        // the tab bar (which filters on them) always lists it.
                         val profileManager = com.prirai.android.nira.browser.profile.ProfileManager.getInstance(fragmentContext)
-                        val currentProfile = profileManager.getActiveProfile()
-
-                        if (tab.content.private || tabContextId == "private") {
-                            // Private selections don't move the active profile;
-                            // the private toolbar theme is applied above.
-                        } else if (tabContextId == null || tabContextId == "profile_default") {
-                            // Default-profile partition: a cross-profile
-                            // navigation (address-bar swipe, LRU selection
-                            // after a close) landing here must move the active
-                            // profile back to default - the tab bar filters by
-                            // the active profile, so it would otherwise keep
-                            // showing the previous profile's tabs.
-                            if (currentProfile.id != "default") {
-                                val defaultProfile = profileManager.getDefaultProfile()
-                                profileManager.setActiveProfile(defaultProfile)
-                                unifiedToolbar?.getTabGroupBar()?.updateProfileIcon(defaultProfile)
-                            }
-                        } else {
-                            // Extract profile ID from contextId (format: "profile_X")
-                            val profileId = tabContextId!!.removePrefix("profile_")
-                            val allProfiles = profileManager.getAllProfiles()
-                            val profile = allProfiles.find { it.id == profileId }
-
-                            if (profile != null && currentProfile.id != profileId) {
-                                // Switch to this profile context in the toolbar
-                                profileManager.setActiveProfile(profile)
-                                unifiedToolbar?.getTabGroupBar()?.updateProfileIcon(profile)
+                        profileManager.syncToTab(tab)
+                        (activity as? BrowserActivity)?.browsingModeManager?.let { modeManager ->
+                            if (modeManager.mode.isPrivate != tab.content.private) {
+                                modeManager.mode = if (tab.content.private) BrowsingMode.Private else BrowsingMode.Normal
                             }
                         }
+                        unifiedToolbar?.getTabGroupBar()?.updateProfileIcon(profileManager.getActiveProfile())
                     }
-                    
+
                     // NO NAVIGATION - HomePage content is now rendered inline in BrowserFragment
                     // when URL is "about:homepage". This keeps the toolbar alive and prevents
                     // tab pills from reloading. See fragment_browser.xml for homepage ComposeView.
@@ -589,20 +564,8 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                     val profileManager =
                         com.prirai.android.nira.browser.profile.ProfileManager.getInstance(requireContext())
                     val currentProfile = profileManager.getActiveProfile()
-                    val currentProfileContextId = if (isPrivateMode) {
-                        "private"
-                    } else {
-                        "profile_${currentProfile.id}"
-                    }
-
-                    val filteredTabs = state.tabs.filter { tab ->
-                        // Match private mode first
-                        if (tab.content.private != isPrivateMode) {
-                            false
-                        } else {
-                            // Include tabs with matching contextId OR guest tabs (null contextId)
-                            (tab.contextId == currentProfileContextId) || (tab.contextId == null)
-                        }
+                    val filteredTabs = state.tabs.filter {
+                        com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode)
                     }
 
                     // Return state data for change detection
@@ -660,6 +623,22 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
             isHomepage = isHomepage
         )
 
+    }
+
+    /**
+     * A freshly attached session can keep a stale dynamic-toolbar reservation, so Gecko renders
+     * short of the engine view's bottom edge. Re-applying the (zero) reservation after the
+     * session attaches resets it; the intermediate 1px value defeats GeckoView's unchanged-value check.
+     */
+    private fun refreshEngineViewport() {
+        val engineView = bindingOrNull?.engineView ?: return
+        val host = view ?: return
+        listOf(300L, 1500L, 3500L).forEach { delay ->
+            host.postDelayed({
+                engineView.setDynamicToolbarMaxHeight(1)
+                host.postDelayed({ engineView.setDynamicToolbarMaxHeight(0) }, 50)
+            }, delay)
+        }
     }
 
     private var lastTopMargin = -1
@@ -826,16 +805,33 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                             .show(parentFragmentManager, com.prirai.android.nira.addons.ExtensionsBottomSheetFragment.TAG)
                     },
                     translateItem,
-                )
-            )
-        )
-
-        menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Divider)
-
-        // IconRow: Find in Page, Add to Bookmarks, Add to Favorite
-        menuItems.add(
-            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.IconRow(
-                items = listOf(
+                    com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
+                        getString(R.string.scan_qr_code),
+                        mozilla.components.ui.icons.R.drawable.mozac_ic_qr_code_24
+                    ) { scanQrCode() },
+                    com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
+                        getString(R.string.web_apps_title),
+                        mozilla.components.ui.icons.R.drawable.mozac_ic_device_mobile_24
+                    ) {
+                        startActivity(
+                            android.content.Intent(
+                                requireContext(),
+                                com.prirai.android.nira.settings.activity.SettingsActivity::class.java,
+                            )
+                                .putExtra(
+                                    com.prirai.android.nira.settings.activity.SettingsActivity.EXTRA_OPEN_FRAGMENT,
+                                    "com.prirai.android.nira.settings.fragment.UnifiedWebAppFragment",
+                                )
+                                .putExtra(
+                                    com.prirai.android.nira.settings.activity.SettingsActivity.EXTRA_OPEN_TITLE,
+                                    getString(R.string.web_apps_title),
+                                )
+                        )
+                    },
+                    com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
+                        getString(R.string.downloads_title),
+                        mozilla.components.ui.icons.R.drawable.mozac_ic_download_24
+                    ) { DownloadsDialogFragment.show(parentFragmentManager) },
                     com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
                         title = getString(R.string.mozac_feature_findindpage_input),
                         iconRes = R.drawable.mozac_ic_search_24,
@@ -967,18 +963,6 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                 )
             }
         }
-
-        // Downloads
-        menuItems.add(
-            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
-                id = "downloads",
-                title = "Downloads",
-                iconRes = mozilla.components.ui.icons.R.drawable.mozac_ic_download_24,
-                onClick = {
-                    DownloadsDialogFragment.show(parentFragmentManager)
-                }
-            )
-        )
 
 
         menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Divider)

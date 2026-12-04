@@ -55,6 +55,8 @@ import mozilla.components.browser.state.state.SessionState
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.feature.customtabs.CustomTabWindowFeature
 import mozilla.components.feature.downloads.DownloadsFeature
+import mozilla.components.feature.app.links.AppLinksFeature
+import mozilla.components.feature.search.SearchFeature
 import mozilla.components.feature.downloads.manager.FetchDownloadManager
 import mozilla.components.feature.media.fullscreen.MediaSessionFullscreenFeature
 import mozilla.components.feature.prompts.PromptFeature
@@ -80,6 +82,8 @@ class ExternalAppBrowserFragment : Fragment(), UserInteractionHandler, ActivityR
     var customTabSessionId: String? = null
     
     private val sessionFeature = ViewBoundFeatureWrapper<SessionFeature>()
+    private val appLinksFeature = ViewBoundFeatureWrapper<AppLinksFeature>()
+    private val searchFeature = ViewBoundFeatureWrapper<SearchFeature>()
     private val customTabWindowFeature = ViewBoundFeatureWrapper<CustomTabWindowFeature>()
     private val swipeRefreshFeature = ViewBoundFeatureWrapper<SwipeRefreshFeature>()
     private val promptsFeature = ViewBoundFeatureWrapper<PromptFeature>()
@@ -190,6 +194,37 @@ class ExternalAppBrowserFragment : Fragment(), UserInteractionHandler, ActivityR
                 components.sessionUseCases.goForward,
                 binding.engineView,
                 sessionId
+            ),
+            owner = this,
+            view = binding.root
+        )
+
+
+        binding.engineView.selectionActionDelegate =
+            com.prirai.android.nira.integration.CustomSurfaceSupport
+                .selectionDelegate(requireActivity(), components.store, sessionId)
+        binding.engineView.setActivityContext(
+            mozilla.components.support.locale.ActivityContextWrapper.getOriginalContext(requireActivity())
+        )
+        searchFeature.set(
+            feature = com.prirai.android.nira.integration.CustomSurfaceSupport
+                .searchFeature(requireActivity(), components.store, sessionId),
+            owner = this,
+            view = binding.root
+        )
+
+        appLinksFeature.set(
+            feature = AppLinksFeature(
+                requireContext(),
+                store = components.store,
+                sessionId = sessionId,
+                fragmentManager = parentFragmentManager,
+                launchInApp = { UserPreferences(requireContext()).shouldLaunchInApp(isCustomTab = true) },
+                shouldPrompt = { UserPreferences(requireContext()).shouldPromptOpenInApp() },
+                alwaysOpenCheckboxAction = {
+                    UserPreferences(requireContext()).openLinksInApps = UserPreferences.OPEN_LINKS_ALWAYS
+                },
+                loadUrlUseCase = components.sessionUseCases.loadUrl
             ),
             owner = this,
             view = binding.root
@@ -824,6 +859,7 @@ class ExternalAppBrowserFragment : Fragment(), UserInteractionHandler, ActivityR
     
     override fun onDestroyView() {
         // Lifecycle-aware features cleaned up automatically
+        _binding?.engineView?.setActivityContext(null)
         _binding = null
         super.onDestroyView()
     }

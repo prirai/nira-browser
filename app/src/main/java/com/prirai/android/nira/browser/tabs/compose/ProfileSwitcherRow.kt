@@ -28,9 +28,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,9 +54,20 @@ import com.prirai.android.nira.browser.profile.BrowserProfile
 import com.prirai.android.nira.browser.profile.ProfileIcons
 import com.prirai.android.nira.ui.components.pressScale
 
+/** Neutral grey (row, pill) that follows light / dark / AMOLED but never the profile tint. */
+@Composable
+private fun neutralRowColors(): Pair<Color, Color> {
+    val lum = MaterialTheme.colorScheme.background.luminance()
+    return when {
+        lum < 0.02f -> Color(0xFF0A0A0A) to Color(0xFF1C1C1C)
+        lum < 0.5f -> Color(0xFF1E1E1E) to Color(0xFF303030)
+        else -> Color(0xFFEDEDED) to Color(0xFFDCDCDC)
+    }
+}
+
 /**
  * The profile switcher the tab sheet carries at its bottom: one pill row on
- * `surfaceContainerHigh` - a pill per profile (Material icon avatar in a
+ * a neutral grey - a pill per profile (Material icon avatar in a
  * tonal circle + name), the Private pill, and the add-profile pill.
  *
  * Material 3 Expressive language: the active pill is its `primaryContainer`
@@ -77,7 +91,7 @@ fun ProfileSwitcherRow(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding(),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = neutralRowColors().first,
     ) {
         Row(
             modifier = Modifier
@@ -89,7 +103,7 @@ fun ProfileSwitcherRow(
         ) {
             profiles.forEach { profile ->
                 ProfilePill(
-                    icon = ProfileIcons.iconFor(profile.emoji),
+                    icon = rememberVectorPainter(ProfileIcons.iconFor(profile.emoji)),
                     iconTint = Color(profile.color),
                     background = profile.secondaryColor.takeIf { it != 0 }?.let { Color(it) },
                     label = profile.name,
@@ -100,7 +114,7 @@ fun ProfileSwitcherRow(
             }
 
             ProfilePill(
-                icon = Icons.Filled.Shield,
+                icon = painterResource(mozilla.components.ui.icons.R.drawable.mozac_ic_private_mode_24),
                 iconTint = Color(com.prirai.android.nira.theme.ColorConstants.PrivateMode.PURPLE),
                 background = null,
                 label = stringResource(R.string.private_mode_short),
@@ -122,7 +136,7 @@ fun ProfileSwitcherRow(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ProfilePill(
-    icon: ImageVector,
+    icon: Painter,
     iconTint: Color,
     background: Color?,
     label: String,
@@ -131,7 +145,7 @@ private fun ProfilePill(
     onLongClick: (() -> Unit)?,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val fallback = MaterialTheme.colorScheme.surfaceContainerHighest
+    val fallback = neutralRowColors().second
     val container by animateColorAsState(
         targetValue = background ?: fallback,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
@@ -158,7 +172,7 @@ private fun ProfilePill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = icon,
+                painter = icon,
                 contentDescription = if (active) null else label,
                 tint = tint,
                 modifier = Modifier.size(22.dp),

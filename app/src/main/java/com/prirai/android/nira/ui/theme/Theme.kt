@@ -15,6 +15,10 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import com.prirai.android.nira.browser.profile.ProfileManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -46,47 +50,6 @@ private val AmoledDarkColorScheme = darkColorScheme(
     surfaceContainerHighest = AmoledSurfaceDim
 )
 
-private val PrivateLightColorScheme = lightColorScheme(
-    primary = PrivatePurple60,
-    onPrimary = Color.White,
-    primaryContainer = PrivatePurple80,
-    onPrimaryContainer = Color.White,
-    secondary = PrivatePurple40,
-    surface = PrivateLightSurface,
-    onSurface = PrivatePurple10,
-    background = PrivateLightBackground,
-    onBackground = PrivatePurple10
-)
-
-private val PrivateDarkColorScheme = darkColorScheme(
-    primary = PrivatePurple80,
-    onPrimary = Color.White,
-    primaryContainer = PrivatePurple60,
-    onPrimaryContainer = Color.White,
-    secondary = PrivatePurple40,
-    surface = PrivateDarkSurface,
-    onSurface = PrivateOnDarkSurface,
-    background = PrivateDarkBackground,
-    onBackground = PrivateOnDarkSurface
-)
-
-private val PrivateAmoledColorScheme = darkColorScheme(
-    primary = PrivatePurple80,
-    onPrimary = Color.White,
-    primaryContainer = PrivatePurple60,
-    onPrimaryContainer = Color.White,
-    secondary = PrivatePurple40,
-    surface = AmoledBlack,
-    onSurface = PrivateOnDarkSurface,
-    background = AmoledBlack,
-    onBackground = PrivateOnDarkSurface,
-    surfaceVariant = AmoledSurfaceVariant,
-    surfaceContainer = AmoledSurfaceVariant,
-    surfaceContainerLow = AmoledBlack,
-    surfaceContainerHigh = AmoledSurfaceDim,
-    surfaceContainerHighest = AmoledSurfaceDim
-)
-
 /**
  * The single source of truth for the color scheme the app shows, shared by every
  * [NiraTheme] so all surfaces render in the exact palette the user selected.
@@ -94,15 +57,9 @@ private val PrivateAmoledColorScheme = darkColorScheme(
 @Composable
 private fun resolveNiraColorScheme(
     darkTheme: Boolean,
-    isPrivateMode: Boolean,
     amoledMode: Boolean,
     dynamicColor: Boolean
 ) = when {
-    // Private mode with AMOLED
-    isPrivateMode && darkTheme && amoledMode -> PrivateAmoledColorScheme
-    // Private mode without AMOLED
-    isPrivateMode && darkTheme -> PrivateDarkColorScheme
-    isPrivateMode && !darkTheme -> PrivateLightColorScheme
     // Dynamic colors (Android 12+)
     dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
         val context = LocalContext.current
@@ -145,6 +102,15 @@ private fun ColorScheme.withBlackSurfaces() =
  * motion scheme, so every component that reads [MotionScheme] specs moves the way
  * Material 3 Expressive defines. All UI surfaces must be wrapped in this theme.
  */
+/** Whether private browsing is active right now; recomposes when it changes. */
+@Composable
+fun rememberPrivateMode(): Boolean {
+    val appContext = LocalContext.current.applicationContext
+    val manager = remember(appContext) { ProfileManager.getInstance(appContext) }
+    val version by manager.profilesVersion.collectAsState()
+    return remember(version) { manager.isPrivateMode() }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NiraTheme(
@@ -152,19 +118,27 @@ fun NiraTheme(
     isPrivateMode: Boolean = false,
     amoledMode: Boolean = false,
     dynamicColor: Boolean = true,
+    profileTint: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = resolveNiraColorScheme(darkTheme, isPrivateMode, amoledMode, dynamicColor)
+    val baseScheme = resolveNiraColorScheme(darkTheme, amoledMode, dynamicColor)
+    val appContext = LocalContext.current.applicationContext
+    val profileManager = remember(appContext) { ProfileManager.getInstance(appContext) }
+    val profilesVersion by profileManager.profilesVersion.collectAsState()
+    val colorScheme = remember(darkTheme, amoledMode, dynamicColor, isPrivateMode, profileTint, profilesVersion) {
+        if (!profileTint) return@remember baseScheme
+        val profile = if (isPrivateMode) ProfileTheme.PRIVATE else ProfileTheme.themeProfile(profileManager)
+        baseScheme.tintedForProfile(profile)
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = view.context.findActivity()?.window ?: return@SideEffect
             // Set status bar and navigation bar colors
-            if (isPrivateMode) {
-                // Purple for private mode
-                window.statusBarColor = colorScheme.primary.toArgb()
-                window.navigationBarColor = colorScheme.primary.toArgb()
+            if (colorScheme.surface != baseScheme.surface) {
+                window.statusBarColor = colorScheme.surface.toArgb()
+                window.navigationBarColor = colorScheme.surface.toArgb()
             } else if (darkTheme && amoledMode) {
                 // Pure black for AMOLED mode
                 window.statusBarColor = AmoledBlack.toArgb()
@@ -175,7 +149,7 @@ fun NiraTheme(
                 window.navigationBarColor = colorScheme.surface.toArgb()
             }
             // Set light/dark status bar icons
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme && !isPrivateMode
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
 

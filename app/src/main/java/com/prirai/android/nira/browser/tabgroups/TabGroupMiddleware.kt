@@ -72,8 +72,8 @@ class TabGroupMiddleware(
      * maintain browsing context.
      *
      * Detection logic:
-     * - Checks if tab has a parentId (set by context menu "open in new tab")
-     * - Falls back to using currently selected tab as source
+     * - Requires a parentId (set for links, window.open and "open in new tab"); tabs without
+     *   one (external intents, home, address bar) are never grouped
      * - Skips tabs with blank URLs (waiting for actual URL to load)
      * - Skips system URLs (about:, chrome:)
      *
@@ -93,19 +93,15 @@ class TabGroupMiddleware(
     private fun handleNewTab(state: BrowserState, action: TabListAction.AddTabAction) {
         val newTab = action.tab
         val newTabUrl = newTab.content.url
+
+        // Only tabs opened by a page (window.open, target=_blank, "open in new tab") carry a parent.
+        // Tabs from external apps, the home page or the address bar have none and must stay ungrouped.
+        val parentId = newTab.parentId ?: return
+
         // Check both the URL in the tab and the URL being loaded
         val effectiveUrl = if (newTabUrl.isBlank() || newTabUrl == "about:blank") {
-            // If the tab has no URL yet, track it for later when URL is loaded
-            // Store parent ID for later grouping when URL is loaded
-            if (newTab.parentId != null) {
-                pendingGrouping[newTab.id] = newTab.parentId
-            } else {
-                // Use current selected tab as parent
-                val selectedTab = state.tabs.find { it.id == state.selectedTabId && it.id != newTab.id }
-                if (selectedTab != null) {
-                    pendingGrouping[newTab.id] = selectedTab.id
-                }
-            }
+            // No URL yet; group once the real URL loads
+            pendingGrouping[newTab.id] = parentId
             return
         } else {
             newTabUrl
@@ -116,22 +112,7 @@ class TabGroupMiddleware(
             return
         }
 
-        // Find the currently selected tab or the tab with parentId
-        val sourceTab = if (newTab.parentId != null) {
-            // If tab has a parent, use that as the source
-            state.tabs.find { it.id == newTab.parentId }
-        } else {
-            // Otherwise use the currently selected tab
-            state.selectedTabId?.let { selectedId ->
-                if (selectedId != newTab.id) {
-                    state.tabs.find { it.id == selectedId }
-                } else {
-                    // If the new tab is already selected, find the previous one
-                    state.tabs.filter { it.id != newTab.id }
-                        .maxByOrNull { it.lastAccess }
-                }
-            }
-        }
+        val sourceTab = state.tabs.find { it.id == parentId }
         if (sourceTab != null) {
             val sourceUrl = sourceTab.content.url
 
@@ -144,7 +125,8 @@ class TabGroupMiddleware(
                             newTabId = newTab.id,
                             newTabUrl = effectiveUrl,
                             sourceTabId = sourceTab.id,
-                            sourceTabUrl = sourceUrl
+                            sourceTabUrl = sourceUrl,
+                            contextId = newTab.contextId
                         )
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to group tabs", e)
@@ -187,7 +169,8 @@ class TabGroupMiddleware(
                     newTabId = tabId,
                     newTabUrl = newUrl,
                     sourceTabId = parentId,
-                    sourceTabUrl = parentUrl
+                    sourceTabUrl = parentUrl,
+                    contextId = parentTab.contextId
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to group tabs after URL update", e)

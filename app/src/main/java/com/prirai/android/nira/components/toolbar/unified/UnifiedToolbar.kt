@@ -338,17 +338,8 @@ class UnifiedToolbar @JvmOverloads constructor(
                     profileManager.setPrivateMode(false) // Switching to a profile exits private mode
 
                     // Manually trigger tab bar update with filtered tabs
-                    // Include guest tabs (contextId == null) in addition to profile tabs
-                    val expectedContextId = "profile_${profile.id}"
                     val state = store.state
-                    val filteredTabs = state.tabs.filter { tab ->
-                        if (tab.contextId == null) {
-                            // Guest tabs from custom tabs - always show in current profile
-                            tab.content.private == false
-                        } else {
-                            tab.content.private == false && tab.contextId == expectedContextId
-                        }
-                    }
+                    val filteredTabs = state.tabs.filter { com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, profile.id, false) }
 
                     tabGroupBar?.updateTabs(filteredTabs, state.selectedTabId)
                     tabGroupBar?.updateProfileIcon(profile)
@@ -362,21 +353,8 @@ class UnifiedToolbar @JvmOverloads constructor(
                     val currentProfile = profileManager.getActiveProfile()
 
                     // Manually trigger tab bar update with filtered tabs
-                    // Include guest tabs in normal mode, but not in private mode
-                    val expectedContextId = if (isPrivateMode) {
-                        "private"
-                    } else {
-                        "profile_${currentProfile.id}"
-                    }
                     val state = store.state
-                    val filteredTabs = state.tabs.filter { tab ->
-                        if (tab.contextId == null && !isPrivateMode) {
-                            // Guest tabs from custom tabs - show in normal mode
-                            tab.content.private == false
-                        } else {
-                            tab.content.private == isPrivateMode && tab.contextId == expectedContextId
-                        }
-                    }
+                    val filteredTabs = state.tabs.filter { com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode) }
 
                     tabGroupBar?.updateTabs(filteredTabs, state.selectedTabId)
 
@@ -398,26 +376,8 @@ class UnifiedToolbar @JvmOverloads constructor(
                     val isPrivateMode = profileManager.isPrivateMode()
                     val currentProfile = profileManager.getActiveProfile()
                     
-                    // Determine expected contextId based on current browsing mode
-                    // Private mode uses "private", normal mode uses "profile_{id}"
-                    val expectedContextId = if (isPrivateMode) {
-                        "private"
-                    } else {
-                        "profile_${currentProfile.id}"
-                    }
-                    
-                    // Filter tabs to only show those belonging to current profile/mode
-                    // Also include guest tabs (contextId == null) which come from custom tabs
-                    val filteredTabs = state.tabs.filter { tab ->
-                        if (tab.contextId == null) {
-                            // Guest tabs from custom tabs - always show in current profile if not private
-                            !isPrivateMode && !tab.content.private
-                        } else {
-                            // Regular profile tabs
-                            tab.content.private == isPrivateMode && tab.contextId == expectedContextId
-                        }
-                    }
-                    
+                    val filteredTabs = state.tabs.filter { com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode) }
+
                     tabGroupBar?.updateTabs(filteredTabs, state.selectedTabId)
                 }
             }
@@ -492,6 +452,8 @@ class UnifiedToolbar @JvmOverloads constructor(
         
         // Extract the toolbar from the temporary container
         browserToolbar = browserToolbarView!!.view
+        // Let toolbarSystem's background show so the address bar matches the tab bar and contextual bar
+        browserToolbar?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         
         // Remove from temp container's parent if it has one
         (browserToolbar?.parent as? ViewGroup)?.removeView(browserToolbar)
@@ -705,19 +667,7 @@ class UnifiedToolbar @JvmOverloads constructor(
                     val profileManager = com.prirai.android.nira.browser.profile.ProfileManager.getInstance(context)
                     val isPrivateMode = profileManager.isPrivateMode()
                     val currentProfile = profileManager.getActiveProfile()
-                    val expectedContextId = if (isPrivateMode) {
-                        "private"
-                    } else {
-                        "profile_${currentProfile.id}"
-                    }
-                    
-                    val filteredTabCount = state.tabs.count { tab ->
-                        tab.content.private == isPrivateMode &&
-                            // Include tabs with matching contextId OR guest tabs
-                            // (null contextId - the default profile's partition),
-                            // mirroring the fragment-side tab filters
-                            ((tab.contextId == expectedContextId) || (tab.contextId == null))
-                    }
+                    val filteredTabCount = state.tabs.count { com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode) }
 
                     tabCountBadgeView?.text = if (filteredTabCount > 99) "99+" else filteredTabCount.toString()
                     tabCountBadgeContainer?.contentDescription =
@@ -1122,23 +1072,15 @@ class UnifiedToolbar @JvmOverloads constructor(
      */
     fun applyPrivateMode(isPrivate: Boolean) {
         // Private mode changes the Material 3 surface color
-        val bgColor = if (isPrivate) {
-            // Purple for private mode
-            com.prirai.android.nira.theme.ColorConstants.PrivateMode.PURPLE
-        } else {
-            // Check for AMOLED mode
-            if (com.prirai.android.nira.theme.ThemeManager.isAmoledActive(context)) {
-                // Pure black for AMOLED
-                android.graphics.Color.BLACK
-            } else {
-                // Normal Material 3 elevated surface
-                val elevationDp = 3f * resources.displayMetrics.density
-                com.google.android.material.elevation.ElevationOverlayProvider(context)
-                    .compositeOverlayWithThemeSurfaceColorIfNeeded(elevationDp)
-            }
-        }
+        val bgColor = com.prirai.android.nira.theme.ThemeManager.getToolbarBackgroundColor(
+            context, useElevation = true, elevationDp = 3f
+        )
 
         toolbarSystem.setBackgroundColor(bgColor)
+        contextualToolbar?.setBackgroundColor(bgColor)
+        browserToolbar?.display?.setUrlBackground(
+            com.prirai.android.nira.ui.theme.ProfileTheme.urlPillDrawable(context)
+        )
         
         // Update status bar immediately for private mode
         val activity = context as? android.app.Activity
