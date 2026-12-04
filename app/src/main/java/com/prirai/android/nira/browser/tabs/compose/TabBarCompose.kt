@@ -197,10 +197,14 @@ fun TabBarCompose(
 
     Box(modifier = modifier.fillMaxWidth()) {
         // Static layer - main tab bar
+        // Same colour as the address bar and contextual toolbar so the chrome reads as one block
+        val tabBarContext = androidx.compose.ui.platform.LocalContext.current
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 2.dp
+            color = Color(
+                com.prirai.android.nira.theme.ThemeManager.getToolbarBackgroundColor(tabBarContext, true, 3f)
+            ),
+            tonalElevation = 0.dp
         ) {
             LazyRow(
                 state = listState,

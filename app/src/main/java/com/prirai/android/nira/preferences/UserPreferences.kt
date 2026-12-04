@@ -148,7 +148,14 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
     var webThemeChoice by intPreference(WEB_THEME_CHOICE, ThemeChoice.SYSTEM.ordinal)
     var homepageBackgroundChoice by intPreference(HOMEPAGE_BACKGROUND_CHOICE, HomepageBackgroundChoice.NONE.ordinal)
     var homepageBackgroundUrl by stringPreference(HOMEPAGE_BACKGROUND_URL, "")
-    var launchInApp by booleanPreference(LAUNCH_IN_APP, true)
+    var openLinksInApps by intPreference(OPEN_LINKS_IN_APPS, OPEN_LINKS_ASK)
+
+    /** Whether a link that another app handles may be sent there (ask or always). */
+    fun shouldLaunchInApp(isCustomTab: Boolean = false): Boolean =
+        openLinksInApps != OPEN_LINKS_NEVER || isCustomTab
+
+    /** Whether to confirm before leaving the browser for another app. */
+    fun shouldPromptOpenInApp(): Boolean = openLinksInApps != OPEN_LINKS_ALWAYS
     var customAddonCollection by booleanPreference(CUSTOM_ADDON_BOOL, false)
     var shownCollectionDisclaimer by booleanPreference(SHOWN_ADDON_DISCLAIMER, false)
     var customAddonCollectionUser by stringPreference(COLLECTION_USER, "")
@@ -295,7 +302,10 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
         const val HOMEPAGE_URL = "homepage_url"
         const val APP_THEME_CHOICE = "app_theme_choice"
         const val WEB_THEME_CHOICE = "web_theme_choice"
-        const val LAUNCH_IN_APP = "launch_in_app"
+        const val OPEN_LINKS_IN_APPS = "open_links_in_apps"
+        const val OPEN_LINKS_ASK = 0
+        const val OPEN_LINKS_ALWAYS = 1
+        const val OPEN_LINKS_NEVER = 2
         const val CUSTOM_ADDON_BOOL = "custom_addon_bool"
         const val SHOWN_ADDON_DISCLAIMER = "shown_disclaimer"
         const val COLLECTION_NAME = "collection_name"

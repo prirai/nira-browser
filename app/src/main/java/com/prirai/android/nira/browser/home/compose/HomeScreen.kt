@@ -323,32 +323,6 @@ fun LogoSection(
                 )
             }
         }
-
-        // Private badge
-        if (isPrivateMode) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.primary
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.private_browsing),
-                        style = MaterialTheme.typography.labelMediumEmphasized,
-                        color = Color.White
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -658,87 +632,41 @@ fun RecentlyClosedSection(
 
 @Composable
 fun PrivateBrowsingInfo(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.private_browsing),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            PrivateInfoSection(
-                title = stringResource(R.string.private_browsing_does),
-                description = stringResource(R.string.private_browsing_does_desc)
-            )
-
-            PrivateInfoSection(
-                title = stringResource(R.string.private_downloads_bookmarks),
-                description = stringResource(R.string.private_downloads_bookmarks_desc)
-            )
-
-            PrivateInfoSection(
-                title = stringResource(R.string.private_activity_visible),
-                description = stringResource(R.string.private_activity_visible_desc)
-            )
-
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                modifier = Modifier.border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(8.dp)
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.private_browsing_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PrivateInfoSection(
-    title: String,
-    description: String,
-    modifier: Modifier = Modifier
-) {
+    val context = LocalContext.current
     Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Icon(
+            painter = painterResource(mozilla.components.ui.icons.R.drawable.mozac_ic_private_mode_24),
+            contentDescription = null,
+            modifier = Modifier.size(40.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmallEmphasized,
+            text = stringResource(R.string.private_browsing),
+            style = MaterialTheme.typography.headlineSmallEmphasized,
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            text = description,
+            text = stringResource(R.string.private_browsing_desc),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
+        TextButton(onClick = {
+            context.startActivity(
+                android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://support.mozilla.org/kb/common-myths-about-private-browsing")
+                )
+            )
+        }) {
+            Text(stringResource(R.string.private_browsing_myths))
+        }
     }
 }
 

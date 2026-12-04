@@ -43,6 +43,25 @@ class GlobalSnackbarManager private constructor() {
             }
         }
 
+    /**
+     * True only while a `SnackbarHost` bound to [snackbarHostState] is composed (the tab sheet).
+     * Without a host, `showSnackbar` stays queued and pops up the next time one appears.
+     */
+    @Volatile
+    private var hostAttached = false
+
+    fun onHostAttached() {
+        hostAttached = true
+    }
+
+    fun onHostDetached() {
+        hostAttached = false
+        currentSnackbarJob?.cancel()
+        currentSnackbarJob = null
+        currentOnDismiss = null
+        snackbarHostState.currentSnackbarData?.dismiss()
+    }
+
     private var currentSnackbarJob: Job? = null
     private var currentOnDismiss: (() -> Unit)? = null
 
@@ -57,6 +76,7 @@ class GlobalSnackbarManager private constructor() {
         onAction: (() -> Unit)? = null,
         onDismiss: (() -> Unit)? = null,
     ) {
+        if (!hostAttached) return
         val scope = coroutineScope ?: run {
             android.util.Log.w(TAG, "Cannot show snackbar: coroutineScope not set")
             return

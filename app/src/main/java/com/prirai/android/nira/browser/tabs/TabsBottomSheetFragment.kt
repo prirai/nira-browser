@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -271,6 +272,8 @@ class TabsBottomSheetFragment : DialogFragment() {
             if (!browsingModeManager.mode.isPrivate) {
                 browsingModeManager.mode = BrowsingMode.Private
                 profileManager.setPrivateMode(true)
+                com.prirai.android.nira.browser.profile.ProfileSwitcher
+                    .selectOrCreateTab(requireContext(), profileManager.getActiveProfile(), isPrivate = true)
                 profileStateTrigger.value++
             }
         } else {
@@ -281,6 +284,8 @@ class TabsBottomSheetFragment : DialogFragment() {
                 browsingModeManager.mode = BrowsingMode.Normal
                 profileManager.setActiveProfile(profile)
                 profileManager.setPrivateMode(false)
+                com.prirai.android.nira.browser.profile.ProfileSwitcher
+                    .selectOrCreateTab(requireContext(), profile, isPrivate = false)
                 profileStateTrigger.value++
             }
         }
@@ -338,14 +343,8 @@ class TabsBottomSheetFragment : DialogFragment() {
                 selectTab = true
             )
 
-            try {
-                NavHostFragment.findNavController(this@TabsBottomSheetFragment)
-                    .navigate(R.id.homeFragment)
-                // Post dismiss to avoid touch event recycling crash
-                view?.post { dismiss() }
-            } catch (e: Exception) {
-                view?.post { dismiss() }
-            }
+            // Post dismiss to avoid touch event recycling crash
+            view?.post { dismiss() }
         }
     }
 
@@ -515,7 +514,10 @@ class TabsBottomSheetFragment : DialogFragment() {
                 val prefs = com.prirai.android.nira.preferences.UserPreferences(requireContext())
                 val isAmoledActive = prefs.amoledMode
                 
-                com.prirai.android.nira.ui.theme.NiraTheme(amoledMode = isAmoledActive) {
+                com.prirai.android.nira.ui.theme.NiraTheme(
+                    isPrivateMode = com.prirai.android.nira.ui.theme.rememberPrivateMode(),
+                    amoledMode = isAmoledActive
+                ) {
                     ComposeTabContent()
                 }
             }
@@ -551,6 +553,12 @@ class TabsBottomSheetFragment : DialogFragment() {
             com.prirai.android.nira.browser.tabs.compose.GlobalSnackbarManager.getInstance().coroutineScope = scope
         }
 
+        DisposableEffect(Unit) {
+            val manager = com.prirai.android.nira.browser.tabs.compose.GlobalSnackbarManager.getInstance()
+            manager.onHostAttached()
+            onDispose { manager.onHostDetached() }
+        }
+
         // Get snackbar host state from global manager
         val snackbarHostState =
             com.prirai.android.nira.browser.tabs.compose.GlobalSnackbarManager.getInstance().snackbarHostState
@@ -565,21 +573,8 @@ class TabsBottomSheetFragment : DialogFragment() {
             val profileId = if (isPrivateMode) "private" else currentProfile.id
 
             // Helper to filter tabs
-            fun filterTabs(tabs: List<TabSessionState>) = tabs.filter { tab ->
-                val tabIsPrivate = tab.content.private
-                if (tabIsPrivate != isPrivateMode) {
-                    false
-                } else if (isPrivateMode) {
-                    tab.contextId == "private"
-                } else {
-                    val expectedContextId = "profile_${currentProfile.id}"
-                    // Default profile shows null contextId tabs, other profiles don't
-                    if (currentProfile.id == "default") {
-                        (tab.contextId == expectedContextId) || (tab.contextId == null)
-                    } else {
-                        tab.contextId == expectedContextId
-                    }
-                }
+            fun filterTabs(tabs: List<TabSessionState>) = tabs.filter {
+                com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode)
             }
 
             // Collect store updates
@@ -610,7 +605,7 @@ class TabsBottomSheetFragment : DialogFragment() {
             snackbarHost = {
                 SnackbarHost(
                     hostState = snackbarHostState,
-                    modifier = Modifier.padding(bottom = 80.dp) // Above bottom buttons
+                    modifier = Modifier.padding(bottom = 172.dp) // Above the bottom buttons and the Search / New Tab pill
                 )
             }
         ) { paddingValues ->

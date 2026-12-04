@@ -103,6 +103,7 @@ class SiteExceptionsFragment : Fragment() {
                     darkTheme = ThemeManager.isDarkMode(context),
                     amoledMode = prefs.amoledMode,
                     dynamicColor = prefs.dynamicColors,
+                    profileTint = false,
                 ) {
                     SiteExceptionsScreen(
                         rows = rows,

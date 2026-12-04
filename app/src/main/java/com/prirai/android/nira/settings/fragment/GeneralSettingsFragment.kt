@@ -114,11 +114,37 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
             value = UserPreferences(requireContext()).searchSuggestionCount.coerceIn(1, 10)
         }
 
+        updateOpenLinksSummary()
+
         clickablePreference(
                 preference = resources.getString(R.string.key_homepage_type),
                 onClick = { pickHomepage() }
         )
 
+    }
+
+    private fun updateOpenLinksSummary() {
+        val choices = resources.getStringArray(R.array.open_links_in_apps_choices)
+        clickablePreference(
+            preference = resources.getString(R.string.key_open_links_in_apps),
+            summary = choices[UserPreferences(requireContext()).openLinksInApps.coerceIn(0, choices.lastIndex)],
+            onClick = { pickOpenLinksInApps() }
+        )
+    }
+
+    private fun pickOpenLinksInApps() {
+        val prefs = UserPreferences(requireContext())
+        showNiraDialog { onDismiss ->
+            HomepageTypeDialog(
+                title = stringResource(R.string.open_links_in_apps),
+                choices = resources.getStringArray(R.array.open_links_in_apps_choices),
+                initialChoice = prefs.openLinksInApps,
+                onChoice = { prefs.openLinksInApps = it },
+                onConfirm = { updateOpenLinksSummary() },
+                onCancel = {},
+                onDismiss = onDismiss,
+            )
+        }
     }
 
     private fun pickHomepage() {
@@ -232,6 +258,7 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun HomepageTypeDialog(
+    title: String = stringResource(R.string.homepage_type),
     choices: Array<String>,
     initialChoice: Int,
     onChoice: (Int) -> Unit,
@@ -244,7 +271,7 @@ private fun HomepageTypeDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = stringResource(R.string.homepage_type),
+                text = title,
                 style = MaterialTheme.typography.headlineSmallEmphasized,
             )
         },

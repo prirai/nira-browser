@@ -371,40 +371,10 @@ class SearchDialogFragment : AppCompatDialogFragment(), UserInteractionHandler {
                         shortcutsAvailable = shortcutsAvailable.value,
                         showShortcuts = showShortcuts.value,
                         onShortcutsClick = { interactor.onSearchShortcutsButtonClicked() },
-                        onQrScan = ::onQrScanClicked,
                     )
                 }
             }
         }
-    }
-
-    private fun onQrScanClicked() {
-        val qrScanner = com.prirai.android.nira.integration.QrScannerIntegration(
-            context = requireContext(),
-            fragment = this,
-            onScanResult = { scannedText ->
-                // Process the scanned QR code and open it as a URL
-                val url = scannedText.trim()
-
-                // Hide keyboard and dismiss search dialog
-                view?.hideKeyboard()
-
-                // Use the same navigation method as other search actions
-                (activity as? BrowserActivity)?.openToBrowserAndLoad(
-                    searchTermOrURL = url,
-                    newTab = store.state.tabId == null,
-                    from = BrowserDirection.FromSearchDialog,
-                    engine = store.state.searchEngineSource.searchEngine
-                        ?: store.state.defaultEngine
-                )
-
-                dismiss()
-            },
-            onNeedToRequestPermissions = { permissions ->
-                requestPermissions(permissions, REQUEST_CODE_QR_SCAN)
-            }
-        )
-        qrScanner.scan()
     }
 
     private fun onFillLinkFromClipboardClicked() {
@@ -546,7 +516,6 @@ class SearchDialogFragment : AppCompatDialogFragment(), UserInteractionHandler {
     }
 
     companion object {
-        private const val REQUEST_CODE_QR_SCAN = 103
     }
 }
 
@@ -615,7 +584,7 @@ private fun SearchClipboardCard(
 /**
  * The search-actions accessory: the divider above the row (hidden while
  * the bottom-mounted clipboard card shows, as before) plus the engine
- * shortcut chip and the QR scan icon button.
+ * shortcut chip.
  */
 @Composable
 private fun SearchActionsRow(
@@ -623,7 +592,6 @@ private fun SearchActionsRow(
     shortcutsAvailable: Boolean,
     showShortcuts: Boolean,
     onShortcutsClick: () -> Unit,
-    onQrScan: () -> Unit,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -654,13 +622,6 @@ private fun SearchActionsRow(
                         },
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                }
-
-                IconButton(onClick = onQrScan) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_qr_code_scanner),
-                        contentDescription = stringResource(R.string.scan_qr_code),
-                    )
                 }
             }
         }

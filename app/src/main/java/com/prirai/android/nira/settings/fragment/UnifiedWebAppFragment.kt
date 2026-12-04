@@ -130,6 +130,7 @@ class UnifiedWebAppFragment : Fragment() {
                     darkTheme = ThemeManager.isDarkMode(context),
                     amoledMode = prefs.amoledMode,
                     dynamicColor = prefs.dynamicColors,
+                    profileTint = false,
                 ) {
                     WebAppsScreen()
                 }

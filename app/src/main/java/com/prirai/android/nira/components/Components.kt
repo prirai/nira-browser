@@ -123,7 +123,6 @@ open class Components(private val applicationContext: Context) {
     val visualCompletenessQueue by lazy { VisualCompletenessQueue() }
     companion object {
         const val BROWSER_PREFERENCES = "browser_preferences"
-        const val PREF_LAUNCH_EXTERNAL_APP = "launch_external_app"
     }
 
     val publicSuffixList by lazy { PublicSuffixList(applicationContext) }
@@ -657,12 +656,10 @@ open class Components(private val applicationContext: Context) {
     val appLinksInterceptor by lazy {
         AppLinksInterceptor(
                 applicationContext,
-                launchInApp = {
-                    applicationContext.components.preferences.getBoolean(
-                            PREF_LAUNCH_EXTERNAL_APP,
-                            false
-                    )
-                }
+                launchInApp = { UserPreferences(applicationContext).shouldLaunchInApp() },
+                // AppLinksFeature shows the prompt before the page loads.
+                launchFromInterceptor = false,
+                store = store
         )
     }
 

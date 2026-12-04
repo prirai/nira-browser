@@ -67,6 +67,25 @@ data class BrowserProfile(
             else -> "profile_$profileId"
         }
 
+        /**
+         * Profile id that owns a tab's [contextId]. `null`, the legacy `"profile_default"`
+         * sentinel and a stray `"private"` all resolve to the default profile.
+         */
+        fun profileIdOf(contextId: String?): String = when (contextId) {
+            null, "profile_default", "private" -> "default"
+            else -> contextId.removePrefix("profile_")
+        }
+
+        /**
+         * The single rule deciding whether [tab] is listed for the given mode/profile.
+         * Every tab bar, counter and sheet must use this instead of comparing contextIds.
+         */
+        fun tabMatches(
+            tab: mozilla.components.browser.state.state.TabSessionState,
+            profileId: String,
+            isPrivate: Boolean
+        ): Boolean = tab.content.private == isPrivate && (isPrivate || profileIdOf(tab.contextId) == profileId)
+
         /** @see contextIdFor */
         fun contextIdFor(profile: BrowserProfile, isPrivate: Boolean = false): String? =
             contextIdFor(profile.id, isPrivate)

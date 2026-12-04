@@ -96,6 +96,12 @@ object ThemeManager {
      * Get the appropriate surface color based on theme settings.
      */
     fun getSurfaceColor(context: Context): Int {
+        val base = getBaseSurfaceColor(context)
+        val seed = com.prirai.android.nira.ui.theme.ProfileTheme.activeSeed(context) ?: return base
+        return com.prirai.android.nira.ui.theme.ProfileTheme.tint(base, seed, 0.10f)
+    }
+
+    private fun getBaseSurfaceColor(context: Context): Int {
         return if (isAmoledActive(context)) {
             android.graphics.Color.BLACK
         } else {
@@ -151,6 +157,16 @@ object ThemeManager {
         context: Context, 
         useElevation: Boolean = false, 
         elevationDp: Float = 3f
+    ): Int {
+        val base = getUntintedToolbarBackgroundColor(context, useElevation, elevationDp)
+        return if (isAmoledActive(context)) base
+        else com.prirai.android.nira.ui.theme.ProfileTheme.tintedForActive(context, base, 0.14f)
+    }
+
+    private fun getUntintedToolbarBackgroundColor(
+        context: Context,
+        useElevation: Boolean,
+        elevationDp: Float
     ): Int {
         return if (isAmoledActive(context)) {
             android.graphics.Color.BLACK
@@ -247,13 +263,7 @@ object ThemeManager {
         }
         val isAmoled = prefs.amoledMode && isDark
 
-        if (isPrivateMode) {
-            // Purple theme for private mode
-            val purpleColor = ColorConstants.PrivateMode.PURPLE
-            window.statusBarColor = purpleColor
-            window.navigationBarColor = if (toolbarAtBottom) purpleColor
-                else android.graphics.Color.TRANSPARENT
-        } else if (isAmoled) {
+        if (isAmoled) {
             // Pure black for AMOLED
             window.statusBarColor = android.graphics.Color.BLACK
             window.navigationBarColor = if (toolbarAtBottom) android.graphics.Color.BLACK

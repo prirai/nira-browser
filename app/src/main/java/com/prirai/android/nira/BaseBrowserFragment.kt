@@ -87,6 +87,7 @@ import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.base.log.logger.Logger.Companion.debug
 import mozilla.components.support.ktx.android.view.enterImmersiveMode
 import mozilla.components.support.ktx.android.view.exitImmersiveMode
+import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.components.support.ktx.android.view.hideKeyboard
 import mozilla.components.support.ktx.kotlinx.coroutines.flow.ifAnyChanged
 import mozilla.components.support.locale.ActivityContextWrapper
@@ -357,7 +358,13 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
                 store = store,
                 sessionId = customTabSessionId,
                 fragmentManager = parentFragmentManager,
-                launchInApp = { UserPreferences(context).launchInApp },
+                launchInApp = {
+                    UserPreferences(context).shouldLaunchInApp(isCustomTab = customTabSessionId != null)
+                },
+                shouldPrompt = { UserPreferences(context).shouldPromptOpenInApp() },
+                alwaysOpenCheckboxAction = {
+                    UserPreferences(context).openLinksInApps = UserPreferences.OPEN_LINKS_ALWAYS
+                },
                 loadUrlUseCase = context.components.sessionUseCases.loadUrl
             ),
             owner = this,
@@ -783,16 +790,8 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
                                 activity.browsingModeManager.mode.isPrivate
                             )
                         if (tabs.isEmpty() || current.selectedTabId == null) {
-                            // Navigate to home fragment first
-                            try {
-                                if (navController.currentDestination?.id != R.id.homeFragment) {
-                                    navController.navigate(R.id.homeFragment)
-                                }
-                            } catch (e: Exception) {
-                                // Navigation failed, create tab as fallback
-                            }
-
-                            // Then create a new tab based on homepage preference
+                            // BrowserFragment renders the homepage inline, so stay here
+                            // (the legacy home fragment lacks the unified toolbar features).
                             createHomepagePreferenceTab()
                         }
                     }
@@ -872,18 +871,8 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
                         ).isNotEmpty()
                     ) return@collect
 
-                    // All tabs closed, navigate to home and create a new tab
-                    try {
-                        val navController = findNavController()
-                        if (navController.currentDestination?.id != R.id.homeFragment) {
-                            navController.navigate(R.id.homeFragment)
-                        }
-
-                        // Create a new tab
-                        createHomepagePreferenceTab()
-                    } catch (e: Exception) {
-                        // Ignore navigation errors
-                    }
+                    // All tabs closed: create a new tab; the homepage renders inline here
+                    createHomepagePreferenceTab()
                 }
         }
     }
@@ -990,6 +979,28 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
     /**
      * Forwards permission grant results to one of the features.
      */
+    private var qrScanner: com.prirai.android.nira.integration.QrScannerIntegration? = null
+
+    /** Scans a QR code and opens the result in the current tab (or a new one if none). */
+    protected fun scanQrCode() {
+        val scanner = com.prirai.android.nira.integration.QrScannerIntegration(
+            context = requireContext(),
+            fragment = this,
+            onScanResult = { scanned ->
+                val store = requireContext().components.store
+                (activity as? BrowserActivity)?.openToBrowserAndLoad(
+                    searchTermOrURL = scanned.trim(),
+                    newTab = store.state.selectedTabId == null,
+                    from = BrowserDirection.FromGlobal,
+                    engine = store.state.search.selectedOrDefaultSearchEngine,
+                )
+            },
+            onNeedToRequestPermissions = { requestPermissions(it, REQUEST_CODE_QR_PERMISSIONS) },
+        )
+        qrScanner = scanner
+        scanner.scan()
+    }
+
     final override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<String>,
@@ -999,6 +1010,10 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
             REQUEST_CODE_DOWNLOAD_PERMISSIONS -> downloadsFeature.get()
             REQUEST_CODE_PROMPT_PERMISSIONS -> promptsFeature.get()
             REQUEST_CODE_APP_PERMISSIONS -> sitePermissionsFeature.get()
+            REQUEST_CODE_QR_PERMISSIONS -> {
+                qrScanner?.onPermissionsResult(permissions, grantResults)
+                null
+            }
             else -> null
         }
         feature?.onPermissionsResult(permissions, grantResults)
@@ -1257,6 +1272,7 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
         private const val REQUEST_CODE_DOWNLOAD_PERMISSIONS = 1
         private const val REQUEST_CODE_PROMPT_PERMISSIONS = 2
         private const val REQUEST_CODE_APP_PERMISSIONS = 3
+        private const val REQUEST_CODE_QR_PERMISSIONS = 4
     }
 
     override fun onAccessibilityStateChanged(enabled: Boolean) {

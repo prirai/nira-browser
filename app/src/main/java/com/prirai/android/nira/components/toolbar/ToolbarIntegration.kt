@@ -97,8 +97,9 @@ abstract class ToolbarIntegration(
 
     private fun updateSecurityBackground(isSecure: Boolean) {
         // Always use the normal toolbar background, don't change based on security
-        val background = AppCompatResources.getDrawable(context, R.drawable.toolbar_background)
-        toolbar.display.setUrlBackground(background)
+        toolbar.display.setUrlBackground(
+            com.prirai.android.nira.ui.theme.ProfileTheme.urlPillDrawable(context)
+        )
 
         // Keep consistent text color
         val textColor = context.getColorFromAttr(android.R.attr.textColorPrimary)
@@ -229,10 +230,7 @@ class DefaultToolbarIntegration(
             )
         } else {
             toolbar.display.setUrlBackground(
-                AppCompatResources.getDrawable(
-                    context,
-                    R.drawable.toolbar_background
-                )
+                com.prirai.android.nira.ui.theme.ProfileTheme.urlPillDrawable(context)
             )
         }
 

@@ -37,8 +37,19 @@ class ContextMenuIntegration(
         if (sessionId != null) {
             val snackbarDelegate = DefaultSnackbarDelegate()
             listOf(
+                CustomSurfaceSupport.openLinkCandidate(context, tabsUseCases, browserStore, sessionId, private = false),
+                CustomSurfaceSupport.openLinkCandidate(context, tabsUseCases, browserStore, sessionId, private = true),
                 createCopyLinkCandidate(context, parentView, snackbarDelegate),
                 createCopyLinkTextCandidate(context, parentView, snackbarDelegate),
+                ContextMenuCandidate.createDownloadLinkCandidate(
+                    context,
+                    contextMenuUseCases,
+                    downloadsLocation = {
+                        android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOWNLOADS
+                        ).path
+                    }
+                ),
                 createShareLinkCandidate(context),
                 createOpenImageInNewTabCandidate(context, tabsUseCases, parentView, snackbarDelegate),
                 createSaveImageCandidate(
@@ -53,7 +64,11 @@ class ContextMenuIntegration(
                 createCopyImageLocationCandidate(context, parentView, snackbarDelegate),
                 createAddContactCandidate(context),
                 createShareEmailAddressCandidate(context),
-                createCopyEmailAddressCandidate(context, parentView, snackbarDelegate)
+                createCopyEmailAddressCandidate(context, parentView, snackbarDelegate),
+                ContextMenuCandidate.createOpenInExternalAppCandidate(
+                    context = context,
+                    appLinksUseCases = AppLinksUseCases(context = context, launchInApp = { true })
+                )
             )
         } else {
             val appLinksCandidate = ContextMenuCandidate.createOpenInExternalAppCandidate(

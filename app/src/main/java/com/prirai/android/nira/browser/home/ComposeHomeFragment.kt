@@ -38,6 +38,7 @@ import com.prirai.android.nira.ui.theme.NiraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
 import mozilla.components.browser.state.selector.normalTabs
@@ -455,6 +456,11 @@ class ComposeHomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        viewLifecycleOwner.lifecycleScope.launch {
+            com.prirai.android.nira.browser.profile.ProfileManager.getInstance(requireContext())
+                .profilesVersion.drop(1).collect { updateToolbarStyling() }
+        }
+
         // Previously tried `view.findViewById<CoordinatorLayout>(R.id.homeLayout)
         // ?.setLayerType(LAYER_TYPE_HARDWARE, null)` to "prevent rendering
         // artifacts", but the host view is a `ComposeView` with no legacy
@@ -763,24 +769,8 @@ class ComposeHomeFragment : Fragment() {
         val isPrivateMode = profileManager.isPrivateMode()
         val currentProfile = profileManager.getActiveProfile()
         
-        // Determine expected contextId based on current browsing mode
-        val expectedContextId = if (isPrivateMode) {
-            "private"
-        } else {
-            "profile_${currentProfile.id}"
-        }
-        
-        // Filter tabs to only show those belonging to current profile/mode
-        val filteredTabs = store.tabs.filter { tab ->
-            if (tab.contextId == null) {
-                // Guest tabs from custom tabs - show in normal mode only
-                !isPrivateMode && !tab.content.private
-            } else {
-                // Regular profile tabs
-                tab.content.private == isPrivateMode && tab.contextId == expectedContextId
-            }
-        }
-        
+        val filteredTabs = store.tabs.filter { com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode) }
+
         // Force update the tab bar
         unifiedToolbar?.forceUpdateTabBar(filteredTabs, store.selectedTabId)
     }
@@ -796,28 +786,10 @@ class ComposeHomeFragment : Fragment() {
         val store = components.store.state
         val selectedTab = store.selectedTab
         
-        // Determine expected contextId using both selected tab AND active profile
         val profileManager = com.prirai.android.nira.browser.profile.ProfileManager.getInstance(requireContext())
         val isPrivateMode = selectedTab?.content?.private ?: browsingModeManager.mode.isPrivate
         val currentProfile = profileManager.getActiveProfile()
-        
-        val expectedContextId: String? = com.prirai.android.nira.browser.profile.BrowserProfile
-            .contextIdFor(currentProfile, isPrivateMode)
 
-        return store.tabs.count { tab ->
-            val tabIsPrivate = tab.content.private
-
-            if (tabIsPrivate != isPrivateMode) {
-                false
-            } else if (isPrivateMode) {
-                tab.contextId == "private"
-            } else {
-                // Default profile (expectedContextId == null) also matches the
-                // legacy "profile_default" sentinel for installs that still
-                // have un-migrated tabs mid-session.
-                tab.contextId == expectedContextId ||
-                    (expectedContextId == null && tab.contextId == "profile_default")
-            }
-        }
+        return store.tabs.count { com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode) }
     }
 }

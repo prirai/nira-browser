@@ -771,8 +771,8 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
         val unifiedToolbar = toolbar as? com.prirai.android.nira.components.toolbar.unified.UnifiedToolbar
         val isPrivate = components.store.state.tabs.find { it.id == components.store.state.selectedTabId }?.content?.private == true
         if (isPrivate) {
-            val purpleColor = com.prirai.android.nira.theme.ColorConstants.PrivateMode.PURPLE
-            unifiedToolbar?.setBackgroundColor(purpleColor) ?: toolbar?.setBackgroundColor(purpleColor)
+            val color = com.prirai.android.nira.theme.ThemeManager.getToolbarBackgroundColor(this, true, 3f)
+            unifiedToolbar?.setBackgroundColor(color) ?: toolbar?.setBackgroundColor(color)
         }
     }
 
