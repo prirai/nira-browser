@@ -177,6 +177,14 @@ Always filter queries by `contextId`. The default profile must accept both `null
 - Extension popups use `WebExtensionPopupFragment` (floating); the tablet popup was removed.
 - `AmoClient` queries the AMO **v4** API (`current_version.files[0]`) for Featured and live search; stay on v4.
 
+### Learnings (v0.6.5)
+- **Profile as theme:** the active profile tints chrome via `ProfileTheme` (`tintedForActive`); settings and dialogs use `NiraTheme(profileTint = false)`. Match tabs with `BrowserProfile.tabMatches` / `contextIdFor`; groups must carry the tab's contextId (null default, `"private"`, `"profile_<id>"`) — see `UnifiedTabGroupManager.handleNewTabFromLink` and `TabGroupMiddleware`.
+- **Chrome colour:** tab bar, address bar and contextual bar all use `ThemeManager.getToolbarBackgroundColor(context, true, 3f)` (black in AMOLED). The `BrowserToolbar` background is transparent so `toolbarSystem`'s colour shows. The menu popup is deliberately a darker `surfaceContainerLow` with a profile-tinted border (black in AMOLED); grid dividers use the menu bg (`LocalMenuBackground`).
+- **Menu grid / translate / PDF:** the 12-cell grid is `MenuGridRow`; translate is the native `TranslationsBottomSheet`; Save as PDF opens a grouped child tab served by loopback `PdfPreviewServer` (`SaveToPDFMiddleware`). Gecko's print layout is paper-width; Nira can't change it.
+- **Gecko viewport gap:** a newly attached session can keep a stale dynamic-toolbar reservation (black bar above the tab bar). `BrowserFragment.refreshEngineViewport()` toggles `setDynamicToolbarMaxHeight(1)` then `(0)` after tab selection; margin nudges do not help.
+- **Snackbars:** `GlobalSnackbarManager` drops snackbars when no host is attached (`onHostAttached/Detached`, used by `TabsBottomSheetFragment`) to avoid stale "Tab closed / Undo" popups. Tab-bar closes therefore show no Undo.
+- **Compose gotcha:** `Surface` resets `contentColor`; set it explicitly when overriding `color`.
+
 ### Releases (automated by `.github/workflows/apk-release.yml`)
 - Bump `versionCode`/`versionName` in `app/build.gradle` → commit `Release vX.Y.Z` → **lightweight** tag → `git push origin main vX.Y.Z`. CI builds signed APKs from the tag and publishes the GitHub release with ABI assets (arm64=1xxx, armeabi-v7a=2xxx, x86_64=base). The in-app updater reads GitHub releases — no manual APK uploads.
 
