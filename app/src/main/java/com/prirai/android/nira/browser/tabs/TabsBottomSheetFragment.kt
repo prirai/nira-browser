@@ -87,6 +87,8 @@ class TabsBottomSheetFragment : DialogFragment() {
     private var tabViewModel: TabViewModel? = null
 
     // Compose state management
+    // Profile whose tabs the sheet is showing; drives the sheet's palette (see TabViewModel).
+    private val displayedProfileState = mutableStateOf<String?>(null)
     private val profileStateTrigger = mutableStateOf(0) // Triggers recomposition on profile/mode changes
     private val showMenuState = mutableStateOf(false) // Controls context menu visibility
     private val menuTabState = mutableStateOf<TabSessionState?>(null) // Currently selected tab for menu
@@ -241,12 +243,6 @@ class TabsBottomSheetFragment : DialogFragment() {
 
         if (isAmoled) {
             dialog?.window?.decorView?.setBackgroundColor(Color.BLACK)
-        }
-
-        binding.newTabFab.setOnClickListener {
-            addNewTab()
-            // Post dismiss to avoid touch event recycling crash
-            view?.post { dismiss() }
         }
 
         binding.searchTabFab.setOnClickListener {
@@ -514,9 +510,23 @@ class TabsBottomSheetFragment : DialogFragment() {
                 val prefs = com.prirai.android.nira.preferences.UserPreferences(requireContext())
                 val isAmoledActive = prefs.amoledMode
                 
+                // Recolor only once the new profile's tabs are on screen, so the
+                // palette and the list change together.
+                val displayed by displayedProfileState
+                val profilesVersion by com.prirai.android.nira.browser.profile.ProfileManager
+                    .getInstance(requireContext()).profilesVersion.collectAsState()
+                val displayedPrivate = displayed?.let { it == "private" }
+                    ?: com.prirai.android.nira.ui.theme.rememberPrivateMode()
+                val displayedProfile = remember(displayed, profilesVersion) {
+                    displayed?.takeIf { it != "private" }?.let { id ->
+                        com.prirai.android.nira.browser.profile.ProfileManager
+                            .getInstance(requireContext()).getAllProfiles().find { it.id == id }
+                    }
+                }
                 com.prirai.android.nira.ui.theme.NiraTheme(
-                    isPrivateMode = com.prirai.android.nira.ui.theme.rememberPrivateMode(),
-                    amoledMode = isAmoledActive
+                    isPrivateMode = displayedPrivate,
+                    amoledMode = isAmoledActive,
+                    profileOverride = displayedProfile
                 ) {
                     ComposeTabContent()
                 }
@@ -547,6 +557,10 @@ class TabsBottomSheetFragment : DialogFragment() {
             }
         }
 
+        LaunchedEffect(viewModel) {
+            viewModel.displayedProfileId.collect { displayedProfileState.value = it }
+        }
+
         // Set up global snackbar manager scope
         val scope = rememberCoroutineScope()
         LaunchedEffect(Unit) {
@@ -567,34 +581,28 @@ class TabsBottomSheetFragment : DialogFragment() {
         val trigger by profileStateTrigger
         LaunchedEffect(trigger) {
             val store = requireContext().components.store
-            val browsingMode = browsingModeManager.mode
-            val currentProfile = browsingModeManager.currentProfile
-            val isPrivateMode = browsingMode.isPrivate
-            val profileId = if (isPrivateMode) "private" else currentProfile.id
 
-            // Helper to filter tabs
-            fun filterTabs(tabs: List<TabSessionState>) = tabs.filter {
-                com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode)
+            // Resolved at every emission, not captured: a switch changes the
+            // browsing mode before the store re-emits, and a stale capture would
+            // reload the previous profile's tabs mid-switch.
+            fun reload(state: mozilla.components.browser.state.state.BrowserState) {
+                val isPrivateMode = browsingModeManager.mode.isPrivate
+                val currentProfile = browsingModeManager.currentProfile
+                val profileId = if (isPrivateMode) "private" else currentProfile.id
+                val filteredTabs = state.tabs.filter {
+                    com.prirai.android.nira.browser.profile.BrowserProfile.tabMatches(it, currentProfile.id, isPrivateMode)
+                }
+                viewModel.loadTabsForProfile(profileId, filteredTabs, state.selectedTabId)
             }
 
-            // Collect store updates
             launch {
                 store.flowScoped(viewLifecycleOwner, Dispatchers.Main) { flow ->
-                    flow.collect { state ->
-                        val filteredTabs = filterTabs(state.tabs)
-                        viewModel.loadTabsForProfile(profileId, filteredTabs, state.selectedTabId)
-                    }
+                    flow.collect { state -> reload(state) }
                 }
             }
 
-            // Listen to group events and trigger refresh
             launch {
-                unifiedGroupManager.groupEvents.collect { event ->
-                    // When groups change, force a refresh with current store state
-                    val state = store.state
-                    val filteredTabs = filterTabs(state.tabs)
-                    viewModel.loadTabsForProfile(profileId, filteredTabs, state.selectedTabId)
-                }
+                unifiedGroupManager.groupEvents.collect { reload(store.state) }
             }
         }
 
@@ -605,7 +613,7 @@ class TabsBottomSheetFragment : DialogFragment() {
             snackbarHost = {
                 SnackbarHost(
                     hostState = snackbarHostState,
-                    modifier = Modifier.padding(bottom = 172.dp) // Above the bottom buttons and the Search / New Tab pill
+                    modifier = Modifier.padding(bottom = 172.dp) // Above the bottom buttons and the Search pill
                 )
             }
         ) { paddingValues ->
@@ -666,6 +674,10 @@ class TabsBottomSheetFragment : DialogFragment() {
                 Box(
                     modifier = Modifier.weight(1f)
                 ) {
+                    // Keyed on the profile so a switch swaps the list outright instead
+                    // of animating one profile's rows into another's.
+                    val listProfileId by viewModel.currentProfileId.collectAsState()
+                    androidx.compose.runtime.key(listProfileId) {
                     // Choose view based on grid mode
                     if (isGridView) {
                         TabSheetGridView(
@@ -695,6 +707,7 @@ class TabsBottomSheetFragment : DialogFragment() {
                                 // Show group options menu - could be enhanced
                             }
                         )
+                    }
                     }
 
                     // Menu overlay - shows at bottom when tab is long-pressed

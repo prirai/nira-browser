@@ -94,7 +94,7 @@ private fun GroupContainerShell(
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // pointerInput instead of clickable to avoid interfering with drag gestures
@@ -231,7 +231,7 @@ fun GroupContainerListItem(
                 .fillMaxWidth()
                 .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 children.forEachIndexed { index, tab ->
@@ -361,7 +361,7 @@ private fun GroupedTabRow(
             .background(
                 // One selection language: the focused row is always the
                 // primaryContainer, grouped or not.
-                if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                if (isSelected) focusedTabColor(groupColor)
                 else Color.Transparent
             )
             .clickable { onTabClick() }
@@ -510,8 +510,7 @@ private fun GroupTabsGridRow(
             .fillMaxWidth()
             .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 1.dp
+        color = Color.Transparent,
     ) {
         // One horizontally scrollable row so a group never wraps onto extra rows.
         LazyRow(

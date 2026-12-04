@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -268,22 +267,9 @@ internal fun BookmarksSheet(
                     null
                 },
                 onClose = onDismiss,
+                showClose = false,
                 dividerAlpha = null,
                 actions = {
-                    IconButton(onClick = {
-                        val all = currentFolder.itemList.toList()
-                        if (selectedItems.size == all.size) {
-                            selectedItems.clear()
-                        } else {
-                            selectedItems.clear()
-                            selectedItems.addAll(all)
-                        }
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.SelectAll,
-                            contentDescription = stringResource(R.string.bookmark_select_items),
-                        )
-                    }
                     IconButton(onClick = { showSort = true }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Sort,

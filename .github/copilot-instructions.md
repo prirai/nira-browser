@@ -185,6 +185,16 @@ Always filter queries by `contextId`. The default profile must accept both `null
 - **Snackbars:** `GlobalSnackbarManager` drops snackbars when no host is attached (`onHostAttached/Detached`, used by `TabsBottomSheetFragment`) to avoid stale "Tab closed / Undo" popups. Tab-bar closes therefore show no Undo.
 - **Compose gotcha:** `Surface` resets `contentColor`; set it explicitly when overriding `color`.
 
+### Learnings (v0.6.6)
+- **Web apps:** `WebAppEntity.appType` separates PWAs from custom apps (Room v4). Discover list is `assets/hermit_apps.json` (categories as tags); `PwaChecker` validates imports; icons are cached via `WebAppIconRefresher`; `WebAppUpdateWorker` refreshes installed apps daily. The Installed tab has PWAs / Custom Apps sections, a long-press `NiraSelectionBar` (Edit, Add shortcut, Clone) and `WebAppEditDialog` (rename, profile, clear data, uninstall).
+- **Web app window overlay:** `WebAppOverlay` is a draggable handle expanding to back/forward/share/extensions. Add it with `WRAP_CONTENT` width and `MATCH_PARENT` height; wrap-content height closes the window. Extension popups there must show the site URL, not the 127.0.0.1 host.
+- **Focus colours:** use `focusedTabColor(groupColor)` (`TabSheetCommon.kt`) everywhere a tab is focused. Grouped: group colour over `surfaceContainerHighest`. Ungrouped: `primaryContainer`, or a primary tint when that is too close to the resting surface (some profile palettes). Group cards are `surfaceContainerLow`; no border on focused grouped tabs.
+- **Profile switch in the tab sheet:** `TabViewModel` owns `_currentOrder`/`loadedProfileId` and mirrors the order manager only for the loaded profile; the reload in `TabsBottomSheetFragment` resolves profile and mode per emission; the list is wrapped in `key(profileId)`. The sheet's palette follows `TabViewModel.displayedProfileId` (`NiraTheme(profileOverride)`), so colours change with the tabs, not before.
+- **Profile id from contextId:** `BrowserProfile.profileIdOf(contextId)` maps null / `profile_default` / `private` to `default`; use it instead of stripping prefixes (unified search showed "Unknown" for default-profile tabs).
+- **Profile colour pairs:** `ProfileColorPicker.COLOR_PAIRS` are (light icon, dark background) of one hue, each >= 3:1.
+- **Windows:** `NiraSheetHeader(showClose = false)` hides the close button (Bookmarks, Downloads, History have none).
+- **README:** the feature list is a comparison table (Nira, Firefox, Chrome, Hermit); keep rows fair, source them, and mark undocumented cells as no.
+
 ### Releases (automated by `.github/workflows/apk-release.yml`)
 - Bump `versionCode`/`versionName` in `app/build.gradle` → commit `Release vX.Y.Z` → **lightweight** tag → `git push origin main vX.Y.Z`. CI builds signed APKs from the tag and publishes the GitHub release with ABI assets (arm64=1xxx, armeabi-v7a=2xxx, x86_64=base). The in-app updater reads GitHub releases — no manual APK uploads.
 

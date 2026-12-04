@@ -132,6 +132,7 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
         NiraSheetHeader(
             title = stringResource(R.string.downloads_title),
             onClose = onDismiss,
+            showClose = false,
             dividerAlpha = null,
             actions = {
                 IconButton(onClick = { openDownloadsFolder(context) }) {

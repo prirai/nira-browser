@@ -938,7 +938,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                 menuItems.add(
                     com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
                         id = "add_to_homescreen",
-                        title = getString(R.string.action_add_to_homescreen),
+                        title = getString(R.string.action_install_as_app),
                         iconRes = mozilla.components.ui.icons.R.drawable.mozac_ic_device_mobile_24,
                         onClick = {
                             browserInteractor.onBrowserToolbarMenuItemTapped(ToolbarMenu.Item.AddToHomeScreen)

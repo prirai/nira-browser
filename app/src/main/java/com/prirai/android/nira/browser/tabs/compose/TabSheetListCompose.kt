@@ -552,7 +552,7 @@ private fun TabListItem(
     // the primaryContainer, grouped or not; the group color remains on the
     // container's accent strip, name and badge.
     val backgroundColor = when {
-        isSelected -> MaterialTheme.colorScheme.primaryContainer
+        isSelected -> focusedTabColor(groupColor.takeIf { effectiveIsInGroup })
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
 

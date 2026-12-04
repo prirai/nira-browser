@@ -18,6 +18,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.prirai.android.nira.browser.profile.BrowserProfile
 import com.prirai.android.nira.browser.profile.ProfileManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -119,15 +120,16 @@ fun NiraTheme(
     amoledMode: Boolean = false,
     dynamicColor: Boolean = true,
     profileTint: Boolean = true,
+    profileOverride: BrowserProfile? = null,
     content: @Composable () -> Unit
 ) {
     val baseScheme = resolveNiraColorScheme(darkTheme, amoledMode, dynamicColor)
     val appContext = LocalContext.current.applicationContext
     val profileManager = remember(appContext) { ProfileManager.getInstance(appContext) }
     val profilesVersion by profileManager.profilesVersion.collectAsState()
-    val colorScheme = remember(darkTheme, amoledMode, dynamicColor, isPrivateMode, profileTint, profilesVersion) {
+    val colorScheme = remember(darkTheme, amoledMode, dynamicColor, isPrivateMode, profileTint, profilesVersion, profileOverride) {
         if (!profileTint) return@remember baseScheme
-        val profile = if (isPrivateMode) ProfileTheme.PRIVATE else ProfileTheme.themeProfile(profileManager)
+        val profile = if (isPrivateMode) ProfileTheme.PRIVATE else profileOverride ?: ProfileTheme.themeProfile(profileManager)
         baseScheme.tintedForProfile(profile)
     }
 

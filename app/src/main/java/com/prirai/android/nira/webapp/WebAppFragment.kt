@@ -6,6 +6,7 @@ import android.view.Gravity
 import com.prirai.android.nira.downloads.DownloadService
 import com.prirai.android.nira.downloads.DownloadsDialogFragment
 import com.prirai.android.nira.preferences.UserPreferences
+import mozilla.components.support.ktx.android.content.share
 import mozilla.components.browser.state.action.CustomTabListAction
 import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.state.createCustomTab
@@ -69,6 +70,7 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
     private val promptsFeature = ViewBoundFeatureWrapper<PromptFeature>()
     private val sitePermissionsFeature = ViewBoundFeatureWrapper<SitePermissionsFeature>()
     private var storeTabId: String? = null
+    private val overlayTabId = androidx.compose.runtime.mutableStateOf<String?>(null)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -82,6 +84,40 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
         super.onViewCreated(view, savedInstanceState)
         
         engineView = view.findViewById(R.id.engineView)
+
+        (view as ViewGroup).addView(
+            androidx.compose.ui.platform.ComposeView(requireContext()).apply {
+                setViewCompositionStrategy(
+                    androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+                )
+                setContent {
+                    val prefs = UserPreferences(requireContext())
+                    com.prirai.android.nira.ui.theme.NiraTheme(
+                        darkTheme = com.prirai.android.nira.theme.ThemeManager.isDarkMode(requireContext()),
+                        amoledMode = prefs.amoledMode,
+                        dynamicColor = prefs.dynamicColors,
+                    ) {
+                        WebAppOverlay(
+                            tabId = overlayTabId.value,
+                            onBack = { engineSession?.goBack() },
+                            onForward = { engineSession?.goForward() },
+                            onShare = { url, title ->
+                                requireContext().share(url, title ?: "")
+                            },
+                            onExtensions = {
+                                com.prirai.android.nira.addons.ExtensionsBottomSheetFragment.newInstance()
+                                    .show(parentFragmentManager, com.prirai.android.nira.addons.ExtensionsBottomSheetFragment.TAG)
+                            },
+                        )
+                    }
+                }
+            },
+            android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.END or Gravity.TOP
+            )
+        )
         
         // Get URL and profile from arguments
         val url = arguments?.getString(ARG_WEB_APP_URL)
@@ -118,21 +154,35 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
                 
                 // Register as observer to track navigation
                 engineSession?.register(this@WebAppFragment)
+                // Lets extensions (tabs.query / popups) treat this window as the active tab.
+                engineSession?.markActiveForWebExtensions(true)
                 
                 // Register the PWA as a custom tab (never shown in the tab list) so store-driven
                 // features (downloads, prompts, permissions) work like in custom tabs.
                 val components = requireContext().components
                 val tab = createCustomTab(url).copy(contextId = contextId)
                 storeTabId = tab.id
+                overlayTabId.value = tab.id
                 components.store.dispatch(CustomTabListAction.AddCustomTabAction(tab))
                 components.store.dispatch(EngineAction.LinkEngineSessionAction(tab.id, engineSession!!))
                 setupStoreFeatures(view, tab.id)
                 setupContextMenu(view, tab.id)
                         
             } catch (e: Exception) {
+                android.util.Log.e("WebAppManager", "Failed to start web app", e)
                 activity?.finish()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        engineSession?.markActiveForWebExtensions(true)
+    }
+
+    override fun onPause() {
+        engineSession?.markActiveForWebExtensions(false)
+        super.onPause()
     }
 
     override fun onDestroyView() {

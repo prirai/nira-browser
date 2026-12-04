@@ -2,7 +2,6 @@ package com.prirai.android.nira.browser.tabs.compose
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -197,18 +196,10 @@ fun SwipeableTabPill(
             // primaryContainer, grouped or not - the group color speaks
             // through the container, name and badge, never the focus state.
             color = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer
+                focusedTabColor(groupColor)
             } else {
                 Color.Transparent
             },
-            // Only the selected pill carries a stroke; an unselected pill is
-            // fully transparent - no border, no tint (a resting pill with a
-            // light outline reads as a second, wrong focus state).
-            border = if (isSelected && groupColor != null) {
-                BorderStroke(2.dp, Color(groupColor).copy(alpha = 0.9f))
-            } else {
-                null
-            }
         ) {
             Row(
                 modifier = Modifier

@@ -370,6 +370,12 @@
 
   <string name="action_print">Print</string>
   <string name="action_add_to_homescreen">Add to home screen</string>
+  <string name="action_install_as_app">Install as app</string>
+  <string name="webapps_section_pwas">PWAs</string>
+  <string name="webapps_section_custom">Custom Apps</string>
+  <string name="rename_web_app">Rename app</string>
+  <string name="uninstall_apps_title">Uninstall %1$d apps?</string>
+  <string name="clear_data_apps_title">Clear data of %1$d apps?</string>
   <string name="action_history">History</string>
   <string name="no_history">No browsing history yet</string>
   <string name="action_bookmarks">Bookmarks</string>
@@ -935,6 +941,9 @@
     >Choose a profile to associate \"%1$s\" with. Each profile has separate cookies and data.</string>
   <string name="web_app_cloned_success">Successfully cloned \"%1$s\"</string>
   <string name="name_required">Name is required</string>
+  <string name="edit_pwa">Edit PWA</string>
+  <string name="edit_app">Edit App</string>
+  <string name="edit_web_app">Edit</string>
   <string name="web_app_name">Web App Name</string>
   <string name="profile_associated">Profile association updated</string>
   <string name="associate">Associate</string>

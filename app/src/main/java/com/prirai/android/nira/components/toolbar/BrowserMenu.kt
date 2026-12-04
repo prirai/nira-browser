@@ -192,7 +192,7 @@ class BrowserMenu(
     }
 
     private val addToHomescreen = ThemedBrowserMenuImageText(
-        label = context.getString(R.string.action_add_to_homescreen),
+        label = context.getString(R.string.action_install_as_app),
         imageResource = mozilla.components.ui.icons.R.drawable.mozac_ic_add_to_homescreen_24
     ) {
         onItemTapped.invoke(ToolbarMenu.Item.AddToHomeScreen)

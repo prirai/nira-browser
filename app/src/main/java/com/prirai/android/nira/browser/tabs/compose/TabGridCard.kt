@@ -77,7 +77,7 @@ fun TabGridCard(
             // One selection language: the focused card is always the
             // primaryContainer, grouped or not; the group color speaks
             // through the group header's dot.
-            isSelected -> MaterialTheme.colorScheme.primaryContainer
+            isSelected -> focusedTabColor(groupColor)
             else -> MaterialTheme.colorScheme.surfaceContainerHighest
         },
         tonalElevation = if (isSelected) 4.dp else 1.dp,

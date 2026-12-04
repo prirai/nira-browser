@@ -43,12 +43,22 @@ class TabViewModel(
     private val _currentProfileId = MutableStateFlow<String?>(null)
     val currentProfileId: StateFlow<String?> = _currentProfileId.asStateFlow()
 
+    // Profile whose tabs are actually on screen; unlike currentProfileId it only changes
+    // when the new tabs are published, so the sheet can recolor in step with its content.
+    private val _displayedProfileId = MutableStateFlow<String?>(null)
+    val displayedProfileId: StateFlow<String?> = _displayedProfileId.asStateFlow()
+
     private val orderManager by lazy { TabOrderManager.getInstance(context, groupManager) }
     private var loadJob: kotlinx.coroutines.Job? = null
     private var rebuildJob: kotlinx.coroutines.Job? = null
 
-    // Expose order for UI to use
-    val currentOrder: StateFlow<UnifiedTabOrder?> = orderManager.currentOrder
+    // The order the UI renders. It follows the order manager, but only for the
+    // profile whose tabs and groups are already published, and is swapped in
+    // together with them - so a profile switch never renders one profile's
+    // order against another profile's tabs (the flat/regrouped flicker).
+    private val _currentOrder = MutableStateFlow<UnifiedTabOrder?>(null)
+    val currentOrder: StateFlow<UnifiedTabOrder?> = _currentOrder.asStateFlow()
+    private var loadedProfileId: String? = null
 
     /**
      * Optional callback invoked *after* a tab has been removed from the store.
@@ -89,6 +99,11 @@ class TabViewModel(
         }
 
     init {
+        viewModelScope.launch {
+            orderManager.currentOrder.collect { order ->
+                if (order != null && order.profileId == loadedProfileId) _currentOrder.value = order
+            }
+        }
         // Observe group events and refresh when groups change
         viewModelScope.launch {
             groupManager.groupEvents.collect { event ->
@@ -190,6 +205,9 @@ class TabViewModel(
             _groups.value = groupsList
             _expandedGroups.value = expandedGroupIds
             _selectedTabId.value = selectedTabId
+            loadedProfileId = profileId
+            _displayedProfileId.value = profileId
+            orderManager.currentOrder.value?.takeIf { it.profileId == profileId }?.let { _currentOrder.value = it }
 
             // Auto-expand group containing selected tab
             selectedTabId?.let { tabId ->

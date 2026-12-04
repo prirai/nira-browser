@@ -6,11 +6,15 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -22,6 +26,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +52,88 @@ import com.prirai.android.nira.ui.components.NiraAlertDialog
 import com.prirai.android.nira.utils.FaviconCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/**
+ * Edit window for one installed app: "Edit PWA" / "Edit App", the name and
+ * profile fields, clear-data and uninstall shortcuts, then Save.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WebAppEditDialog(
+    webApp: WebAppEntity,
+    onDismiss: () -> Unit,
+    onSave: (name: String, profileId: String) -> Unit,
+    onClearData: () -> Unit,
+    onUninstall: () -> Unit,
+) {
+    val context = LocalContext.current
+    val profileManager = remember { ProfileManager.getInstance(context) }
+    val profiles = remember { profileManager.getAllProfiles() }
+    var name by rememberSaveable(webApp.id) { mutableStateOf(webApp.name) }
+    var selectedProfile by remember {
+        mutableStateOf(
+            profiles.find { it.id == webApp.profileId } ?: profileManager.getActiveProfile(),
+        )
+    }
+    NiraAlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { WebAppIcon(webApp = webApp, size = 48.dp) },
+        title = {
+            Text(
+                text = stringResource(
+                    if (webApp.appType == WebAppEntity.TYPE_CUSTOM) R.string.edit_app else R.string.edit_pwa,
+                ),
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.web_app_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                ProfileDropdown(
+                    profiles = profiles,
+                    selectedProfile = selectedProfile,
+                    onSelected = { selectedProfile = it },
+                )
+                OutlinedButton(onClick = onClearData, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.clear_data))
+                }
+                OutlinedButton(
+                    onClick = onUninstall,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.uninstall))
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(name.trim(), selectedProfile.id) },
+                enabled = name.isNotBlank(),
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
+}
 
 /**
  * Dialog for cloning a web app into another profile: the app's icon, a
@@ -81,11 +168,6 @@ fun WebAppCloneDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(
-                    text = stringResource(R.string.clone_webapp_dialog_message, webApp.name),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 OutlinedTextField(
                     value = cloneName,
                     onValueChange = {
@@ -122,67 +204,6 @@ fun WebAppCloneDialog(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(R.string.clone))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
-}
-
-/**
- * Dialog for binding a web app to a profile: the app's icon, the
- * binding explanation and the profile picker, pre-selected to the
- * app's current profile.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun WebAppProfileDialog(
-    webApp: WebAppEntity,
-    onDismiss: () -> Unit,
-    onAssociate: (profileId: String) -> Unit,
-) {
-    val context = LocalContext.current
-    val profileManager = remember { ProfileManager.getInstance(context) }
-    val profiles = remember { profileManager.getAllProfiles() }
-    var selectedProfile by remember {
-        mutableStateOf(
-            profiles.find { it.id == webApp.profileId }
-                ?: profileManager.getActiveProfile(),
-        )
-    }
-
-    NiraAlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { WebAppIcon(webApp = webApp, size = 48.dp) },
-        title = {
-            Text(
-                text = stringResource(R.string.associate_profile),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(
-                    text = stringResource(R.string.associate_profile_message, webApp.name),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                ProfileDropdown(
-                    profiles = profiles,
-                    selectedProfile = selectedProfile,
-                    onSelected = { selectedProfile = it },
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onAssociate(selectedProfile.id) },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(R.string.associate))
             }
         },
         dismissButton = {
