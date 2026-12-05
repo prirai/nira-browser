@@ -174,6 +174,11 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
             // against the main thread.
         }
 
+        if (isActivityColdStarted(intent, savedInstanceState) && routeLinkToWebApp(intent)) {
+            finish()
+            return
+        }
+
         if (isActivityColdStarted(intent, savedInstanceState) &&
             !externalSourceIntentProcessors.any { it.process(intent, navHost.navController, this.intent) }
         ) {
@@ -229,7 +234,8 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
         // OPTIMIZATION: Defer non-critical component initialization to after first frame.
         view.post {
             components.appRequestInterceptor.setNavController(navHost.navController)
-
+            requestNotificationPermissionOnce()
+            showDownloadsIfRequested(intent)
             // Clean up orphaned thumbnails on app start
             lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 cleanupOrphanedThumbnails()
@@ -255,6 +261,12 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
                 isEnabled = true
             }
         })
+    }
+
+    override fun onUserLeaveHint() {
+        val handled = supportFragmentManager.primaryNavigationFragment?.childFragmentManager?.fragments
+            ?.any { it is UserInteractionHandler && it.onHomePressed() } == true
+        if (!handled) super.onUserLeaveHint()
     }
 
     override fun onStart() {
@@ -405,12 +417,26 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
         super.onNewIntent(intent)
         // TODO: temporary fix
         openToBrowser(BrowserDirection.FromGlobal)
+        showDownloadsIfRequested(intent)
         intent.let {
             handleNewIntent(it)
         }
     }
 
+    /**
+     * A link another app handed to the browser has no external handler (otherwise it wouldn't
+     * have reached us), so an installed web app for the site can safely take it.
+     */
+    private fun routeLinkToWebApp(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_VIEW) return false
+        val url = intent.dataString ?: return false
+        val app = com.prirai.android.nira.webapp.WebAppLinkRouter.match(this, url) ?: return false
+        com.prirai.android.nira.webapp.WebAppLinkRouter.launch(this, app, url)
+        return true
+    }
+
     open fun handleNewIntent(intent: Intent) {
+        if (routeLinkToWebApp(intent)) return
         val intentProcessors = externalSourceIntentProcessors
         val intentHandled =
             intentProcessors.any { it.process(intent, navHost.navController, this.intent) }
@@ -722,6 +748,24 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
      * Activity's first `view.post`. If the flag never arrives (fresh install with
      * nothing to migrate) we bail after ~3 seconds and do nothing.
      */
+    private fun showDownloadsIfRequested(intent: Intent?) {
+        if (intent?.getBooleanExtra(com.prirai.android.nira.torrent.TorrentRequests.EXTRA_OPEN_DOWNLOADS, false) != true) return
+        intent.removeExtra(com.prirai.android.nira.torrent.TorrentRequests.EXTRA_OPEN_DOWNLOADS)
+        window.decorView.post {
+            com.prirai.android.nira.downloads.DownloadsDialogFragment.show(supportFragmentManager)
+        }
+    }
+
+    private fun requestNotificationPermissionOnce() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        val flags = getSharedPreferences("notification_permission", MODE_PRIVATE)
+        if (flags.getBoolean("asked", false)) return
+        val delegate = components.notificationsDelegate
+        if (delegate.hasPostNotificationsPermission()) return
+        flags.edit().putBoolean("asked", true).apply()
+        delegate.requestNotificationPermission(onPermissionGranted = {}, onPermissionRejected = {}, showPermissionRationale = false)
+    }
+
     private fun maybeShowDefaultProfileMigrationPopup() {
         val prefs = UserPreferences(this)
         // If nothing pending and the migration flag is already committed, no popup is

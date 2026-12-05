@@ -8,6 +8,10 @@ import java.io.Serializable
 
 abstract class BookmarkItem(var title: String?, val id: Long) : Serializable {
 
+    /** Places GUID once the item is stored; null for items that have not been saved yet. */
+    @Transient
+    var guid: String? = null
+
     protected abstract val type: Int
 
     @Throws(IOException::class)

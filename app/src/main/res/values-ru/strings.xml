@@ -5,7 +5,6 @@
     <string name="licenses">Open Source лицензии</string>
     <string name="custom">Настраиваемый</string>
     <string name="tabs">Вкладки</string>
-    <string name="tab_grid">Показать вкладки в виде сетки</string>
     <string name="action_print">Печать</string>
     <string name="action_add_to_homescreen">Добавить на домашнюю страницу</string>
     <string name="action_history">История</string>

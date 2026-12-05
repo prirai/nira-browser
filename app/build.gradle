@@ -238,6 +238,12 @@ dependencies {
     implementation libs.androidx.lifecycle.process
     implementation libs.coil.compose
 
+    // BitTorrent engine (libtorrent) with the native libs for each shipped ABI
+    implementation 'org.libtorrent4j:libtorrent4j:2.1.0-39'
+    implementation 'org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-39'
+    implementation 'org.libtorrent4j:libtorrent4j-android-arm:2.1.0-39'
+    implementation 'org.libtorrent4j:libtorrent4j-android-x86_64:2.1.0-39'
+
     // DataStore for preferences
     implementation libs.androidx.datastore.preferences
 

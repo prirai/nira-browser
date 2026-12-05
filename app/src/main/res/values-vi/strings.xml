@@ -292,7 +292,6 @@
     <string name="tab_count_background">Nền số lượng tab</string>
     <string name="tab_description">Tab: %1$s, %2$s %3$s</string>
     <string name="tab_favicon">Favicon tab</string>
-    <string name="tab_grid">Hiển thị các thẻ dạng lưới</string>
     <string name="tab_in_island_description">trong đảo %1$s</string>
     <string name="tab_island_name">Đảo tab</string>
     <string name="tab_removed">Đã xóa thẻ</string>

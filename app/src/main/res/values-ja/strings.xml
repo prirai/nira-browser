@@ -5,7 +5,6 @@
     <string name="licenses">オープンソースライセンス</string>
     <string name="custom">カスタム</string>
     <string name="tabs">タブ</string>
-    <string name="tab_grid">グリッド表示</string>
     <string name="action_print">印刷</string>
     <string name="action_add_to_homescreen">ホーム画面に追加</string>
     <string name="action_history">履歴</string>

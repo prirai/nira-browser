@@ -61,6 +61,7 @@ import com.prirai.android.nira.ui.components.NiraCardRow
 import com.prirai.android.nira.ui.components.NiraEmptyState
 import com.prirai.android.nira.ui.components.NiraLoadingIndicator
 import com.prirai.android.nira.ui.components.NiraSearchField
+import com.prirai.android.nira.ui.components.NiraSectionHeader
 import com.prirai.android.nira.ui.components.NiraSelectionBar
 import com.prirai.android.nira.ui.components.animateNiraListItem
 import com.prirai.android.nira.ui.components.NiraSheetHeader
@@ -192,14 +193,9 @@ private fun HistoryScreen(onBack: () -> Unit) {
                         },
                     ) { index, item ->
                         when (item) {
-                            is HistoryItem.Header -> Text(
-                                text = stringResource(item.section.titleRes),
-                                style = MaterialTheme.typography.titleMediumEmphasized,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
-                                    .then(animateNiraListItem()),
+                            is HistoryItem.Header -> NiraSectionHeader(
+                                title = stringResource(item.section.titleRes),
+                                modifier = Modifier.then(animateNiraListItem()),
                             )
                             is HistoryItem.Visit -> HistoryCardRow(
                                 item = item,

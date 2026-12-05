@@ -90,8 +90,7 @@ class ImportExportSettingsFragment : BaseSettingsFragment() {
                             ).show()
 
                             val manager = BookmarkManager.getInstance(requireActivity())
-                            manager.file.delete()
-                            manager.initialize()
+                            manager.clear()
                         },
                         shapes = ButtonDefaults.shapes(),
                     ) {
@@ -147,14 +146,12 @@ class ImportExportSettingsFragment : BaseSettingsFragment() {
 
     private fun importBookmarks(uri: Uri) {
         val manager = BookmarkManager.getInstance(requireActivity())
-        val bookmarkFile = manager.file
 
         val input: InputStream? = requireActivity().contentResolver.openInputStream(uri)
         val content = input?.bufferedReader().use { it?.readText() }
 
         if (context?.contentResolver?.getType(uri) == "text/html") {
-            bookmarkFile.delete()
-            manager.initialize()
+            manager.clear()
 
             val lines = content?.split("\n") ?: listOf()
 
@@ -251,16 +248,12 @@ class ImportExportSettingsFragment : BaseSettingsFragment() {
 
             // If the imported file is JSON and is an array, assume it's an export from this browser, or if it's an object, assume it's a legacy export
             if (itemArray is JSONArray) {
-                val bookmarks = FileOutputStream(bookmarkFile, false)
-                val contents: ByteArray = content?.toByteArray() ?: byteArrayOf()
-                bookmarks.write(contents)
-                bookmarks.flush()
-                bookmarks.close()
-
-                manager.initialize()
+                if (!manager.importJson(content.orEmpty())) {
+                    Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
+                    return
+                }
             } else if (itemArray is JSONObject) {
-                bookmarkFile.delete()
-                manager.initialize()
+                manager.clear()
 
                 val folderScanner = Scanner(content)
                 val folderArray = mutableListOf<String>()
@@ -326,10 +319,9 @@ class ImportExportSettingsFragment : BaseSettingsFragment() {
 
     private fun exportBookmarks(uri: Uri) {
         val manager = BookmarkManager.getInstance(requireActivity())
-        val bookmarkFile = manager.file
 
         val output: OutputStream? = requireActivity().contentResolver.openOutputStream(uri)
-        output?.write(bookmarkFile.readBytes())
+        output?.write(manager.exportJson())
         output?.flush()
         output?.close()
         Toast.makeText(context, R.string.successful, Toast.LENGTH_SHORT).show()

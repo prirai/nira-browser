@@ -2,6 +2,14 @@
 
 package com.prirai.android.nira.downloads
 
+import com.prirai.android.nira.torrent.PendingState
+import com.prirai.android.nira.torrent.PendingTorrent
+import com.prirai.android.nira.torrent.TorrentAddDialog
+import com.prirai.android.nira.torrent.TorrentDetailsDialog
+import com.prirai.android.nira.torrent.TorrentEngine
+import com.prirai.android.nira.torrent.TorrentFormat
+import com.prirai.android.nira.torrent.TorrentItem
+import com.prirai.android.nira.torrent.TorrentPhase
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -61,6 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,7 +85,11 @@ import com.prirai.android.nira.R
 import com.prirai.android.nira.ext.components
 import com.prirai.android.nira.ui.components.NiraAlertDialog
 import com.prirai.android.nira.ui.components.NiraEmptyState
+import com.prirai.android.nira.ui.components.NiraCardRow
 import com.prirai.android.nira.ui.components.NiraSearchField
+import com.prirai.android.nira.ui.components.NiraSectionHeader
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.prirai.android.nira.ui.components.NiraSelectionBar
 import com.prirai.android.nira.ui.components.NiraSheetHeader
 import mozilla.components.browser.state.action.DownloadAction
@@ -118,6 +131,13 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
         .filter { it.status !in ACTIVE_STATUSES && matchesQuery(it) }
         .sortedByDescending { it.createdTime }
 
+    val torrentEngine = remember { TorrentEngine.getInstance(context) }
+    val allTorrents by torrentEngine.items.collectAsState()
+    val pendingTorrents by torrentEngine.pending.collectAsState()
+    val torrents = allTorrents.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+    val activeThreadMap by ParallelDownloadService.activeThreads.collectAsState()
+    var torrentDetails by remember { mutableStateOf<String?>(null) }
+
     val toggleSelection: (DownloadState) -> Unit = { dl ->
         selectedIds = if (dl.id in selectedIds) selectedIds - dl.id else selectedIds + dl.id
     }
@@ -133,7 +153,6 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
             title = stringResource(R.string.downloads_title),
             onClose = onDismiss,
             showClose = false,
-            dividerAlpha = null,
             actions = {
                 IconButton(onClick = { openDownloadsFolder(context) }) {
                     Icon(Icons.Default.FolderOpen, contentDescription = stringResource(R.string.open_downloads_folder))
@@ -182,9 +201,7 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
             }
         }
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-        if (downloads.isEmpty()) {
+        if (downloads.isEmpty() && allTorrents.isEmpty() && pendingTorrents.isEmpty()) {
             NiraEmptyState(
                 title = stringResource(R.string.no_downloads_yet),
                 icon = Icons.Default.InsertDriveFile,
@@ -193,39 +210,68 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
                     .height(220.dp),
             )
         } else {
+            val activeTitle = stringResource(R.string.active_downloads, activeDownloads.size)
+            val completedTitle = stringResource(R.string.completed_section, completedDownloads.size)
+            val torrentsTitle = stringResource(R.string.torrents)
+            val threadsTotal = activeThreadMap.values.sum()
+            val threadsTitle = if (threadsTotal > 0) {
+                activeTitle + " · " + stringResource(R.string.download_threads_total, threadsTotal)
+            } else {
+                activeTitle
+            }
             LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(bottom = 24.dp)
+                modifier = Modifier.weight(1f, fill = false),
+                contentPadding = PaddingValues(bottom = 16.dp),
             ) {
-                if (activeDownloads.isNotEmpty()) {
-                    item(key = "active") {
-                        DownloadSection(
-                            title = stringResource(R.string.active_downloads, activeDownloads.size),
-                            downloads = activeDownloads,
-                            selectedIds = selectedIds,
-                            selectionMode = selectionMode,
-                            onItemClick = { /* active items don't open */ },
-                            onToggleSelection = toggleSelection,
-                            onLongClick = startSelection,
+                downloadSection(
+                    key = "active",
+                    title = threadsTitle,
+                    downloads = activeDownloads,
+                    selectedIds = selectedIds,
+                    selectionMode = selectionMode,
+                    onItemClick = { /* active items don't open */ },
+                    onToggleSelection = toggleSelection,
+                    onLongClick = startSelection,
+                )
+                if (torrents.isNotEmpty() || pendingTorrents.isNotEmpty()) {
+                    item(key = "header-torrents") { NiraSectionHeader(title = torrentsTitle) }
+                    itemsIndexed(pendingTorrents, key = { _, p -> "pending-${p.id}" }) { index, p ->
+                        PendingTorrentRow(
+                            item = p,
+                            isTopRow = index == 0,
+                            isBottomRow = index == pendingTorrents.lastIndex && torrents.isEmpty(),
+                        )
+                    }
+                    itemsIndexed(torrents, key = { _, t -> "torrent-${t.hash}" }) { index, t ->
+                        TorrentRow(
+                            item = t,
+                            isTopRow = index == 0 && pendingTorrents.isEmpty(),
+                            isBottomRow = index == torrents.lastIndex,
+                            onClick = { torrentDetails = t.hash },
                         )
                     }
                 }
-
-                if (completedDownloads.isNotEmpty()) {
-                    item(key = "completed") {
-                        DownloadSection(
-                            title = stringResource(R.string.completed_section, completedDownloads.size),
-                            downloads = completedDownloads,
-                            selectedIds = selectedIds,
-                            selectionMode = selectionMode,
-                            onItemClick = { dl -> onCompletedItemClick(context, dl) },
-                            onToggleSelection = toggleSelection,
-                            onLongClick = startSelection,
-                        )
-                    }
-                }
+                downloadSection(
+                    key = "completed",
+                    title = completedTitle,
+                    downloads = completedDownloads,
+                    selectedIds = selectedIds,
+                    selectionMode = selectionMode,
+                    onItemClick = { dl -> onCompletedItemClick(context, dl) },
+                    onToggleSelection = toggleSelection,
+                    onLongClick = startSelection,
+                )
             }
         }
+    }
+
+    val promptId by torrentEngine.prompt.collectAsState()
+    pendingTorrents.firstOrNull { it.id == promptId && it.state == PendingState.READY }?.let { item ->
+        TorrentAddDialog(item = item, onDismiss = { torrentEngine.showPrompt(null) })
+    }
+
+    torrentDetails?.let { hash ->
+        TorrentDetailsDialog(hash = hash, onDismiss = { torrentDetails = null })
     }
 
     renameTarget?.let { target ->
@@ -238,6 +284,124 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
             },
         )
     }
+}
+
+@Composable
+private fun PendingTorrentRow(item: PendingTorrent, isTopRow: Boolean, isBottomRow: Boolean) {
+    val context = LocalContext.current
+    val engine = remember { TorrentEngine.getInstance(context) }
+    NiraCardRow(
+        title = item.name,
+        titleOverflow = TextOverflow.MiddleEllipsis,
+        isTopRow = isTopRow,
+        isBottomRow = isBottomRow,
+        showDivider = !isBottomRow,
+        onClick = { if (item.state == PendingState.READY) engine.showPrompt(item.id) },
+        minRowHeight = 56.dp,
+        dividerIndent = 60.dp,
+        leading = {
+            Icon(
+                painter = painterResource(if (item.isMagnet) R.drawable.ic_magnet else R.drawable.ic_torrent),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
+        subtitle = {
+            if (item.state == PendingState.FETCHING) {
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(4.dp))
+            }
+            Text(
+                text = stringResource(
+                    when (item.state) {
+                        PendingState.FETCHING -> R.string.torrent_fetching_metadata
+                        PendingState.READY -> R.string.torrent_choose_files
+                        PendingState.FAILED -> R.string.torrent_failed_metadata
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (item.state == PendingState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailing = {
+            IconButton(onClick = { engine.discardPending(item.id) }) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun TorrentRow(
+    item: TorrentItem,
+    isTopRow: Boolean,
+    isBottomRow: Boolean,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val engine = remember { TorrentEngine.getInstance(context) }
+    NiraCardRow(
+        title = item.name,
+        titleOverflow = TextOverflow.MiddleEllipsis,
+        isTopRow = isTopRow,
+        isBottomRow = isBottomRow,
+        showDivider = !isBottomRow,
+        onClick = onClick,
+        minRowHeight = 56.dp,
+        dividerIndent = 60.dp,
+        leading = {
+            Icon(
+                painter = painterResource(if (item.fromMagnet) R.drawable.ic_magnet else R.drawable.ic_torrent),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
+        trailing = {
+            val running = item.phase == TorrentPhase.DOWNLOADING || item.phase == TorrentPhase.SEEDING ||
+                item.phase == TorrentPhase.METADATA || item.phase == TorrentPhase.CHECKING
+            if (!item.released && item.phase != TorrentPhase.SAVING) {
+                FilledTonalIconButton(
+                    onClick = { if (running) engine.pause(item.hash) else engine.resume(item.hash) },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = if (running) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = stringResource(if (running) R.string.pause else R.string.resume),
+                    )
+                }
+            } else if (item.released) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = stringResource(R.string.completed),
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+        subtitle = {
+            if (item.phase != TorrentPhase.COMPLETE && item.phase != TorrentPhase.SEEDING && item.phase != TorrentPhase.SAVING) {
+                Spacer(Modifier.height(8.dp))
+                if (item.phase == TorrentPhase.METADATA || item.phase == TorrentPhase.CHECKING) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                } else {
+                    LinearProgressIndicator(progress = { item.progress }, modifier = Modifier.fillMaxWidth())
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+            Text(
+                text = TorrentFormat.summary(context, item),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
 }
 
 private fun onCompletedItemClick(context: Context, dl: DownloadState) {
@@ -362,8 +526,8 @@ private fun RenameDownloadDialog(
     )
 }
 
-@Composable
-fun DownloadSection(
+private fun LazyListScope.downloadSection(
+    key: String,
     title: String,
     downloads: List<DownloadState>,
     selectedIds: Set<String>,
@@ -372,52 +536,25 @@ fun DownloadSection(
     onToggleSelection: (DownloadState) -> Unit,
     onLongClick: (DownloadState) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmallEmphasized,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 4.dp, bottom = 6.dp)
+    if (downloads.isEmpty()) return
+    item(key = "header-$key") { NiraSectionHeader(title = title) }
+    itemsIndexed(downloads, key = { _, dl -> "$key-${dl.id}" }) { index, download ->
+        DownloadListItem(
+            download = download,
+            isTopRow = index == 0,
+            isBottomRow = index == downloads.lastIndex,
+            selected = download.id in selectedIds,
+            onClick = { if (selectionMode) onToggleSelection(download) else onItemClick(download) },
+            onLongClick = { onLongClick(download) },
         )
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 1.dp
-        ) {
-            Column {
-                downloads.forEachIndexed { index, download ->
-                    DownloadListItem(
-                        download = download,
-                        selected = download.id in selectedIds,
-                        onClick = {
-                            if (selectionMode) onToggleSelection(download) else onItemClick(download)
-                        },
-                        onLongClick = { onLongClick(download) },
-                    )
-                    if (index < downloads.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 72.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DownloadListItem(
+private fun DownloadListItem(
     download: DownloadState,
+    isTopRow: Boolean,
+    isBottomRow: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -426,31 +563,25 @@ fun DownloadListItem(
     val isActive = download.status in ACTIVE_STATUSES
     val fileName = download.fileName ?: urlToFileName(download.url)
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        color = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    NiraCardRow(
+        title = fileName,
+        titleOverflow = TextOverflow.MiddleEllipsis,
+        isTopRow = isTopRow,
+        isBottomRow = isBottomRow,
+        showDivider = !isBottomRow,
+        selected = selected,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        minRowHeight = 56.dp,
+        dividerIndent = 60.dp,
+        leading = {
             when {
-                selected -> LeadingTile {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = stringResource(R.string.selected),
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                selected -> Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = stringResource(R.string.selected),
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
                 isActive -> {
                     val paused = download.status == DownloadState.Status.PAUSED
                     FilledTonalIconButton(
@@ -462,7 +593,7 @@ fun DownloadListItem(
                             }
                         },
                         enabled = download.status != DownloadState.Status.INITIATED,
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
                             imageVector = if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
@@ -470,53 +601,40 @@ fun DownloadListItem(
                         )
                     }
                 }
-                else -> LeadingTile {
-                    Icon(
-                        imageVector = fileIconForMimeType(download.contentType),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = fileName,
-                    style = MaterialTheme.typography.bodyMediumEmphasized,
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis,
-                    color = MaterialTheme.colorScheme.onSurface
+                else -> Icon(
+                    imageVector = fileIconForMimeType(download.contentType),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (isActive) {
-                    ActiveDownloadProgress(download)
-                } else {
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        download.contentLength?.takeIf { it > 0 }?.let { size ->
-                            Text(
-                                text = formatBytes(size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        if (download.status != DownloadState.Status.COMPLETED) {
-                            StatusChip(status = download.status)
-                        }
+            }
+        },
+        subtitle = {
+            if (isActive) {
+                ActiveDownloadProgress(download)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    download.contentLength?.takeIf { it > 0 }?.let { size ->
+                        Text(
+                            text = formatBytes(size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    if (download.status != DownloadState.Status.COMPLETED) {
+                        StatusChip(status = download.status)
                     }
                 }
             }
-
-            Spacer(Modifier.width(8.dp))
+        },
+        trailing = {
             when (download.status) {
                 DownloadState.Status.COMPLETED -> Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = stringResource(R.string.completed),
                     tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
                 DownloadState.Status.FAILED, DownloadState.Status.CANCELLED -> IconButton(onClick = onClick) {
                     Icon(
@@ -537,19 +655,8 @@ fun DownloadListItem(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun LeadingTile(content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.size(44.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer
-    ) {
-        Box(contentAlignment = Alignment.Center) { content() }
-    }
+        },
+    )
 }
 
 /** Full-width progress bar plus percentage, transferred size and live speed. */
@@ -589,11 +696,13 @@ private fun ActiveDownloadProgress(download: DownloadState) {
             )
         }
     }.joinToString(" · ")
+    val threads = ParallelDownloadService.activeThreads.collectAsState().value[download.id]
+    val threadText = threads?.let { stringResource(R.string.download_threads, it) }
     val right = when {
         paused -> stringResource(R.string.status_paused)
         speed > 0L -> {
             val remaining = total?.let { (it - copied).coerceAtLeast(0L) / speed }
-            listOfNotNull("${formatBytes(speed)}/s", remaining?.let { formatDuration(it) }).joinToString(" · ")
+            listOfNotNull(threadText, "${formatBytes(speed)}/s", remaining?.let { formatDuration(it) }).joinToString(" · ")
         }
         else -> null
     }

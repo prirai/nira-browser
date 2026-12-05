@@ -16,6 +16,13 @@
             app:singleLineTitle="false"
             app:selectable="false" />
 
+        <!-- Profile the account is linked to; chosen before sign-in, fixed after. -->
+        <ListPreference
+            app:key="@string/key_sync_profile"
+            app:title="@string/sync_profile_title"
+            app:singleLineTitle="false"
+            app:useSimpleSummaryProvider="false" />
+
         <!-- Label and action switch between sign in and sign out with the
              account state. -->
         <Preference

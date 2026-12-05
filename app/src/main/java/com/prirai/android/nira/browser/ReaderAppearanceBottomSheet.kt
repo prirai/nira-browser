@@ -3,10 +3,6 @@
 package com.prirai.android.nira.browser
 
 import android.content.Context
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,25 +28,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.prirai.android.nira.ui.components.NiraWindowDialogFragment
 import com.prirai.android.nira.R
-import com.prirai.android.nira.preferences.UserPreferences
-import com.prirai.android.nira.theme.ThemeManager
 import com.prirai.android.nira.ui.components.NiraSheetHeader
-import com.prirai.android.nira.ui.theme.NiraTheme
 import mozilla.components.feature.readerview.ReaderViewFeature
 import mozilla.components.feature.readerview.view.ReaderViewControlsView
 
 /**
- * Reader-mode appearance controls on the shared Material 3 Expressive
- * sheet stack: color scheme and font family as segmented buttons, font
+ * Reader-mode appearance controls in the shared floating Nira window: color scheme and font family as segmented buttons, font
  * size as a stepped slider with smaller/larger steppers.
  *
  * Every control forwards through the mozac [ReaderViewControlsView]
@@ -62,33 +52,11 @@ import mozilla.components.feature.readerview.view.ReaderViewControlsView
 class ReaderAppearanceBottomSheet(
     private val readerViewFeature: ReaderViewFeature,
     private val controlsView: ReaderViewControlsView
-) : BottomSheetDialogFragment() {
+) : NiraWindowDialogFragment() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setStyle(STYLE_NORMAL, R.style.AppBottomSheetDialogTheme)
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View = ComposeView(requireContext()).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        setContent {
-            val context = LocalContext.current
-            val prefs = UserPreferences(context)
-            NiraTheme(
-                darkTheme = ThemeManager.isDarkMode(context),
-                amoledMode = prefs.amoledMode,
-                dynamicColor = prefs.dynamicColors
-            ) {
-                ReaderAppearanceSheetContent(
-                    controlsView = controlsView,
-                    onClose = ::dismiss
-                )
-            }
-        }
+    @Composable
+    override fun WindowContent() {
+        ReaderAppearanceSheetContent(controlsView = controlsView, onClose = ::dismiss)
     }
 
     companion object {

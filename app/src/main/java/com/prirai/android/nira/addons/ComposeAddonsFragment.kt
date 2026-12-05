@@ -77,6 +77,7 @@ import com.prirai.android.nira.ui.components.NiraCardRow
 import com.prirai.android.nira.ui.components.NiraEmptyState
 import com.prirai.android.nira.ui.components.NiraLoadingIndicator
 import com.prirai.android.nira.ui.components.NiraSearchField
+import com.prirai.android.nira.ui.components.NiraSectionHeader
 import com.prirai.android.nira.ui.theme.NiraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -387,13 +388,7 @@ fun AddonSection(
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Section title
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, bottom = 8.dp)
-        )
+        NiraSectionHeader(title = title)
 
         Column {
             addons.forEachIndexed { index, addon ->

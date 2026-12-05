@@ -5,7 +5,6 @@
     <string name="licenses">Açık Kaynak Lisansları</string>
     <string name="custom">Özel</string>
     <string name="tabs">Sekmeler</string>
-    <string name="tab_grid">Sekmeleri ızgarada göster</string>
     <string name="action_print">Yazdır</string>
     <string name="action_add_to_homescreen">Ana ekrana ekle</string>
     <string name="action_history">Geçmiş</string>

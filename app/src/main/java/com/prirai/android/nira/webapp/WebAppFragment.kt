@@ -1,5 +1,6 @@
 package com.prirai.android.nira.webapp
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Environment
 import android.view.Gravity
@@ -38,7 +39,7 @@ import androidx.core.net.toUri
  * Fragment for displaying PWA content in fullscreen mode
  * No toolbar, no URL bar, just pure web content
  */
-class WebAppFragment : Fragment(), EngineSession.Observer {
+class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.support.base.feature.ActivityResultHandler {
 
     companion object {
         private const val ARG_WEB_APP_URL = "web_app_url"
@@ -319,6 +320,9 @@ class WebAppFragment : Fragment(), EngineSession.Observer {
             view = view
         )
     }
+
+    override fun onActivityResult(requestCode: Int, data: Intent?, resultCode: Int): Boolean =
+        promptsFeature.get()?.onActivityResult(requestCode, data, resultCode) ?: false
 
     @Deprecated("Deprecated in Java")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {

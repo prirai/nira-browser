@@ -14,6 +14,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import mozilla.components.lib.state.ext.flow
 import kotlinx.coroutines.launch
 import mozilla.appservices.fxaclient.FxaConfig
 import mozilla.appservices.fxaclient.FxaServer
@@ -68,7 +72,7 @@ class FxaSyncManager private constructor(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val noOpLifecycleOwner = object : LifecycleOwner {
-        private val registry = LifecycleRegistry(this)
+        private val registry = LifecycleRegistry.createUnsafe(this)
         override val lifecycle: Lifecycle get() = registry
         init {
             registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
@@ -183,9 +187,61 @@ class FxaSyncManager private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * Publishes the open (non-private) tabs to the synced-tabs store so other devices can list
+     * them; the Tabs engine uploads them on the next sync.
+     */
+    /** The one profile the signed-in account belongs to; only its tabs are published. */
+    private val _syncProfileId = MutableStateFlow(com.prirai.android.nira.preferences.UserPreferences(context).syncProfileId)
+    val syncProfileId: StateFlow<String> = _syncProfileId.asStateFlow()
+
+    fun setSyncProfile(profileId: String) {
+        com.prirai.android.nira.preferences.UserPreferences(context).syncProfileId = profileId
+        _syncProfileId.value = profileId
+    }
+
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    fun startPublishingTabs(
+        store: mozilla.components.browser.state.store.BrowserStore,
+        tabsStorage: mozilla.components.browser.storage.sync.RemoteTabsStorage,
+    ) {
+        scope.launch {
+            kotlinx.coroutines.flow.combine(store.flow(), _syncProfileId) { state, profileId -> state to profileId }
+                .map { (state, profileId) ->
+                    state.tabs.filter {
+                        !it.content.private && it.content.url.startsWith("http") &&
+                            com.prirai.android.nira.browser.profile.BrowserProfile.profileIdOf(it.contextId) == profileId
+                    }
+                        .map { Triple(it.content.url, it.content.title, it.lastAccess) }
+                }
+                .distinctUntilChanged()
+                .debounce(5_000)
+                .collect { tabs ->
+                    if (!isSignedIn() || !com.prirai.android.nira.preferences.UserPreferences(context).syncTabsEnabled) {
+                        return@collect
+                    }
+                    try {
+                        tabsStorage.store(
+                            tabs.map { (url, title, lastAccess) ->
+                                mozilla.components.browser.storage.sync.Tab(
+                                    history = listOf(mozilla.components.browser.storage.sync.TabEntry(title.ifBlank { url }, url, null)),
+                                    active = 0,
+                                    lastUsed = lastAccess,
+                                    inactive = false,
+                                )
+                            },
+                        )
+                    } catch (t: Exception) {
+                        android.util.Log.w("FxaSync", "Publishing tabs failed", t)
+                    }
+                }
+        }
+    }
+
     suspend fun start() {
         try {
-            accountManager.start()
+            // The account manager registers lifecycle observers, which must happen on Main.
+            kotlinx.coroutines.withContext(Dispatchers.Main) { accountManager.start() }
             android.util.Log.d("FxaAuth", "start() completed successfully")
         } catch (e: Exception) {
             android.util.Log.e("FxaAuth", "start() failed: ${e.message}")
@@ -244,68 +300,16 @@ class FxaSyncManager private constructor(private val context: Context) {
         } finally {
             _isSyncing.value = false
         }
-        // After sync completes, copy synced bookmarks into local bookmark manager
+        // After sync completes, refresh the in-memory bookmark tree from Places
         syncBookmarksToLocal()
     }
 
     private suspend fun syncBookmarksToLocal() {
         try {
-            val app = context as com.prirai.android.nira.BrowserApp
-            val placesStorage = app.components.bookmarksStorage
-            val localManager = com.prirai.android.nira.browser.bookmark.repository.BookmarkManager.getInstance(context)
-            
-            // Try root guid, then fall back to empty string
-            val tree = placesStorage.getTree("root________", true).getOrNull()
-                ?: placesStorage.getTree("", true).getOrNull()
-            if (tree == null) {
-                android.util.Log.d("FxaAuth", "syncBookmarksToLocal: tree is null, no bookmarks found")
-                return
-            }
-            android.util.Log.d("FxaAuth", "syncBookmarksToLocal: root title='${tree.title}' children=${tree.children?.size}")
-            
-            val children = tree.children ?: return
-            var added = 0
-            fun walkNodes(nodes: List<mozilla.components.concept.storage.BookmarkNode>) {
-                for (node in nodes) {
-                    when (node.type) {
-                        BookmarkNodeType.FOLDER -> {
-                            node.children?.let { walkNodes(it) }
-                        }
-                        BookmarkNodeType.ITEM -> {
-                            val url = node.url ?: continue
-                            val title = node.title ?: url
-                            if (!localManager.isBookmarked(url)) {
-                                localManager.add(localManager.root,
-                                    com.prirai.android.nira.browser.bookmark.items.BookmarkSiteItem(
-                                        title, url, System.currentTimeMillis()
-                                    )
-                                )
-                                added++
-                            }
-                        }
-                        BookmarkNodeType.SEPARATOR -> { }
-                    }
-                }
-            }
-            walkNodes(children)
-            
-            if (added > 0) {
-                localManager.save()
-                android.util.Log.d("FxaAuth", "syncBookmarksToLocal: added $added bookmarks")
-            } else {
-                android.util.Log.d("FxaAuth", "syncBookmarksToLocal: no new bookmarks to add (${countBookmarks(tree)} total in sync)")
-            }
+            com.prirai.android.nira.browser.bookmark.repository.BookmarkManager.getInstance(context).reload()
         } catch (e: Exception) {
-            android.util.Log.e("FxaAuth", "syncBookmarksToLocal error: ${e.message}")
-            android.util.Log.e("FxaAuth", "syncBookmarksToLocal stack:", e)
+            android.util.Log.e("FxaAuth", "Failed to reload bookmarks after sync", e)
         }
-    }
-
-    private fun countBookmarks(node: mozilla.components.concept.storage.BookmarkNode): Int {
-        var count = 0
-        if (node.type == BookmarkNodeType.ITEM) count++
-        node.children?.forEach { count += countBookmarks(it) }
-        return count
     }
 
     fun isSignedIn(): Boolean = accountManager.authenticatedAccount() != null

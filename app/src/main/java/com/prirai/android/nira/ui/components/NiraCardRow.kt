@@ -53,7 +53,9 @@ fun NiraCardRow(
     minRowHeight: Dp = 48.dp,
     titleMaxLines: Int = 1,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    titleOverflow: TextOverflow = TextOverflow.Ellipsis,
     leading: (@Composable () -> Unit)? = null,
+    subtitle: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(
@@ -85,16 +87,20 @@ fun NiraCardRow(
                     Spacer(modifier = Modifier.width(12.dp))
                 }
 
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = titleColor,
-                    maxLines = titleMaxLines,
-                    overflow = TextOverflow.Ellipsis,
+                Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 8.dp),
-                )
+                        .padding(end = 8.dp, top = if (subtitle != null) 8.dp else 0.dp, bottom = if (subtitle != null) 8.dp else 0.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = titleColor,
+                        maxLines = titleMaxLines,
+                        overflow = titleOverflow,
+                    )
+                    subtitle?.invoke()
+                }
 
                 trailing?.invoke()
             }

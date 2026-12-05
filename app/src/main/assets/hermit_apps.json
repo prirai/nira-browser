@@ -256,15 +256,6 @@
 ]
 },
 {
-"name": "Google Maps",
-"url": "https://www.google.com/maps/?force=qVTs2FOxxTmHHo79-pwa",
-"icon": "https://hermit.chimbori.com/lite-apps/icons/Google%20Maps.png",
-"tags": [
-"Popular",
-"Travel"
-]
-},
-{
 "name": "Google News",
 "url": "https://news.google.com/",
 "icon": "https://hermit.chimbori.com/lite-apps/icons/Google%20News.png",

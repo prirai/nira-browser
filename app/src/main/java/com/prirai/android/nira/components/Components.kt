@@ -9,7 +9,6 @@ import com.prirai.android.nira.R
 import com.prirai.android.nira.downloads.DownloadService
 import com.prirai.android.nira.ext.components
 import com.prirai.android.nira.media.MediaSessionService
-import com.prirai.android.nira.middleware.EnhancedStateCaptureMiddleware
 import com.prirai.android.nira.middleware.FaviconMiddleware
 import com.prirai.android.nira.perf.VisualCompletenessQueue
 import com.prirai.android.nira.preferences.UserPreferences
@@ -436,10 +435,6 @@ open class Components(private val applicationContext: Context) {
                             engine = engine,
                             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
                             isTranslationsEnabled = { UserPreferences(applicationContext).translationsEnabled },
-                        ),
-                        EnhancedStateCaptureMiddleware(
-                            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-                            maxTabsToCapture = 3
                         )
                 ) + EngineMiddleware.create(
                     engine,
@@ -517,6 +512,11 @@ open class Components(private val applicationContext: Context) {
         // our Components graph, not just by the engine's internal
         // registration map.
         webNotificationFeature
+
+        // Web Push (pushManager.subscribe) is routed by Gecko to this delegate; without it
+        // sites report "Error retrieving push subscription".
+        val webPush = com.prirai.android.nira.push.NiraWebPush.getInstance(applicationContext)
+        webPush.attach(engine.registerWebPushDelegate(webPush))
 
         // Keep the MediaSessionFeature reachable so callers can stop it
         // explicitly on task-removal. AC's feature holds the bound-
@@ -854,8 +854,24 @@ open class Components(private val applicationContext: Context) {
             accountManager = fxaSyncManager.accountManager,
             redirectUrl = com.prirai.android.nira.browser.sync.FxaSyncManager.REDIRECT_URL,
             onBeginAuthentication = { ctx, authUrl ->
+                android.util.Log.d("FxaAuth", "authUrl=$authUrl")
                 CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
-                    tabsUseCases.addTab(authUrl, selectTab = true)
+                    // A leftover web session makes accounts.firefox.com skip the sync hand-off
+                    // (it jumps straight to /settings and never sends oauth_login).
+                    val open = {
+                        tabsUseCases.addTab(authUrl, selectTab = true)
+                        Unit
+                    }
+                    engine.clearData(
+                        mozilla.components.concept.engine.Engine.BrowsingData.select(
+                            mozilla.components.concept.engine.Engine.BrowsingData.COOKIES,
+                            mozilla.components.concept.engine.Engine.BrowsingData.DOM_STORAGES,
+                            mozilla.components.concept.engine.Engine.BrowsingData.AUTH_SESSIONS,
+                        ),
+                        host = "accounts.firefox.com",
+                        onSuccess = { open() },
+                        onError = { open() },
+                    )
                     ctx.startActivity(
                         android.content.Intent(ctx, BrowserActivity::class.java).apply {
                             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or

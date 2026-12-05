@@ -66,10 +66,6 @@
         name="key_stack_from_bottom"
         translatable="false"
     >stack_from_bottom</string>
-  <string
-        name="key_show_tabs_in_grid"
-        translatable="false"
-    >show_tabs_in_grid</string>
   <string name="key_sideload_xpi" translatable="false">sideload_xpi</string>
   <string name="key_swipe_refresh" translatable="false">swipe_refresh</string>
   <string
@@ -284,6 +280,14 @@
     <item quantity="one">Connected to %1$d other device</item>
     <item quantity="other">Connected to %1$d other devices</item>
 </plurals>
+<string name="tab_sheet_tabs">Tabs</string>
+<string name="tab_sheet_recently_closed">Closed</string>
+<string name="tab_sheet_synced">Synced</string>
+<string name="recently_closed_empty">No recently closed tabs</string>
+<string name="recently_closed_clear">Clear all</string>
+<string name="synced_tabs_sign_in">Sign in to Firefox Sync in Settings to see tabs from your other devices.</string>
+<string name="synced_tabs_empty">No tabs from other devices yet. Make sure tab sync is on and Sync Now.</string>
+<string name="synced_tabs_unknown_device">Other device</string>
 <string name="sync_now">Sync Now</string>
 <string name="syncing">Syncing…</string>
 <string name="sign_out">Sign Out</string>
@@ -366,7 +370,6 @@
 <string name="expand">Expand</string>
 <string name="collapse">Collapse</string>
 
-  <string name="tab_grid">Show tabs in grid</string>
 
   <string name="action_print">Print</string>
   <string name="action_add_to_homescreen">Add to home screen</string>
@@ -1080,6 +1083,7 @@
     <string name="key_sync_account_status" translatable="false">sync_account_status</string>
     <string name="key_sync_sign_in_out" translatable="false">sync_sign_in_out</string>
     <string name="key_sync_now" translatable="false">sync_now</string>
+    <string name="key_sync_profile" translatable="false">sync_profile</string>
     <string name="key_sync_history" translatable="false">sync_history_enabled</string>
     <string name="key_sync_bookmarks" translatable="false">sync_bookmarks_enabled</string>
     <string name="key_sync_tabs" translatable="false">sync_tabs_enabled</string>
@@ -1108,4 +1112,38 @@
   <string name="addon_install_title">Add %1$s?</string>
   <string name="addon_install_permissions">It can</string>
   <string name="addon_install_add">Add</string>
+  <string name="torrent_saving">Saving to Downloads…</string>
+  <string name="later">Later</string>
+  <string name="torrent_choose_files">Tap to choose files</string>
+  <string name="paused">Paused</string>
+  <string name="torrent_fetching_metadata">Fetching metadata…</string>
+  <string name="torrent_checking">Checking files…</string>
+  <string name="torrent_peers_seeds">%1$d peers · %2$d seeds</string>
+  <string name="torrent_channel_progress">Torrent progress</string>
+  <string name="torrent_channel_prompt">Torrent completed</string>
+  <string name="torrent_complete_title">%1$s downloaded</string>
+  <string name="torrent_seed_question">Download completed. Do you want to seed it?</string>
+  <string name="torrent_seed">Seed</string>
+  <string name="torrent_dont_seed">Don\'t seed</string>
+  <string name="torrent_active_count">%1$d torrents active</string>
+  <string name="torrents">Torrents</string>
+  <string name="torrent_add_title">Add torrent</string>
+  <string name="torrent_download">Download</string>
+  <string name="torrent_sequential">Sequential download</string>
+  <string name="torrent_files">Files</string>
+  <string name="torrent_failed_metadata">Couldn\'t get torrent metadata. No peers found or the file is invalid.</string>
+  <string name="torrent_already_added">This torrent is already added</string>
+  <string name="torrent_reannounce">Reannounce</string>
+  <string name="torrent_seeding">Seeding</string>
+  <string name="torrent_seed_toggle">Seed after download</string>
+  <string name="torrent_remove">Remove</string>
+  <string name="torrent_remove_with_data">Remove and delete downloaded files</string>
+  <string name="torrent_uploaded">Uploaded %1$s</string>
+  <string name="download_threads">%1$d threads</string>
+  <string name="download_threads_total">%1$d threads in use</string>
+  <string name="download_notification_progress">%1$d%% · %2$s of %3$s</string>
+  <string name="downloads_active_count">%1$d downloads</string>
+    <string name="sync_profile_title">Profile to sync</string>
+    <string name="sync_profile_summary_unlinked">Your account will be linked to “%1$s”. Synced tabs and the Synced section appear only in that profile. Can\'t be changed after signing in.</string>
+    <string name="sync_profile_summary_linked">Linked to “%1$s”. Sign out to link a different profile.</string>
 </resources>
