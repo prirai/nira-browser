@@ -317,18 +317,12 @@ private fun BrowserMenuContent(items: List<MenuItem>, onDismiss: () -> Unit) {
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val borderColor = androidx.compose.ui.graphics.Color(
-        com.prirai.android.nira.ui.theme.ProfileTheme.tintedForActive(
-            context, MaterialTheme.colorScheme.outline.toArgb(), 0.3f
-        )
-    )
     Surface(
         modifier = Modifier.width(MENU_WIDTH_DP.dp),
         shape = shape,
-        color = menuColor,
+        color = menuColor.copy(alpha = MENU_GLASS_ALPHA),
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
     ) {
       androidx.compose.runtime.CompositionLocalProvider(LocalMenuBackground provides menuColor) {
         Column(
@@ -337,22 +331,74 @@ private fun BrowserMenuContent(items: List<MenuItem>, onDismiss: () -> Unit) {
                 .clip(shape)
                 .padding(top = MENU_TOP_PADDING),
         ) {
-            items.forEach { item ->
-                when (item) {
-                    is MenuItem.Action -> MenuActionRow(item, onDismiss)
-                    is MenuItem.Toggle -> MenuToggleRow(item, onDismiss)
-                    is MenuItem.ToolbarRow -> MenuToolbarRow(item, onDismiss)
-                    is MenuItem.PillRow -> MenuPillRow(item, onDismiss)
-                    is MenuItem.GridRow -> MenuGridRow(item, onDismiss)
-                    is MenuItem.IconRow -> MenuIconRow(item, onDismiss)
-                    is MenuItem.Divider -> HorizontalDivider(
-                        thickness = DIVIDER_THICKNESS,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
+            items.toBlocks().forEach { block ->
+                val first = block.first()
+                if (first.isListRow()) {
+                    MenuRowGroup(block, onDismiss)
+                } else when (first) {
+                    is MenuItem.ToolbarRow -> MenuToolbarRow(first, onDismiss)
+                    is MenuItem.PillRow -> MenuPillRow(first, onDismiss)
+                    is MenuItem.GridRow -> MenuGridRow(first, onDismiss)
+                    is MenuItem.IconRow -> MenuIconRow(first, onDismiss)
+                    else -> Unit
                 }
             }
         }
       }
+    }
+}
+
+private fun MenuItem.isListRow() = this is MenuItem.Action || this is MenuItem.Toggle
+
+/**
+ * Consecutive Action/Toggle rows (and the dividers between them) form one
+ * card; dividers touching other items are dropped since cards are spaced.
+ */
+private fun List<MenuItem>.toBlocks(): List<List<MenuItem>> {
+    val out = mutableListOf<List<MenuItem>>()
+    var cur: MutableList<MenuItem>? = null
+    fun close() {
+        cur?.let { c ->
+            while (c.lastOrNull() is MenuItem.Divider) c.removeAt(c.lastIndex)
+            if (c.isNotEmpty()) out.add(c)
+        }
+        cur = null
+    }
+    for (item in this) {
+        when {
+            item.isListRow() -> (cur ?: mutableListOf<MenuItem>().also { cur = it }).add(item)
+            item is MenuItem.Divider -> cur?.add(item)
+            else -> { close(); out.add(listOf(item)) }
+        }
+    }
+    close()
+    return out
+}
+
+@Composable
+private fun MenuRowGroup(block: List<MenuItem>, onDismiss: () -> Unit) {
+    val shape = MaterialTheme.shapes.large
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = GROUP_VERTICAL_PADDING),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Column(modifier = Modifier.clip(shape)) {
+            block.forEach { item ->
+                when (item) {
+                    is MenuItem.Action -> MenuActionRow(item, onDismiss)
+                    is MenuItem.Toggle -> MenuToggleRow(item, onDismiss)
+                    is MenuItem.Divider -> HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        thickness = DIVIDER_THICKNESS,
+                        color = LocalMenuBackground.current,
+                    )
+                    else -> Unit
+                }
+            }
+        }
     }
 }
 
@@ -432,10 +478,19 @@ private fun MenuToggleRow(item: MenuItem.Toggle, onDismiss: () -> Unit) {
 
 @Composable
 private fun MenuToolbarRow(item: MenuItem.ToolbarRow, onDismiss: () -> Unit) {
+    val shape = MaterialTheme.shapes.large
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(TOOLBAR_ROW_HEIGHT),
+            .height(TOOLBAR_ROW_HEIGHT - 8.dp)
+            .clip(shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MenuToolbarButton(
@@ -478,6 +533,7 @@ private fun MenuToolbarRow(item: MenuItem.ToolbarRow, onDismiss: () -> Unit) {
             },
             modifier = Modifier.weight(1f),
         )
+    }
     }
 }
 
@@ -567,7 +623,8 @@ private fun MenuPillChip(title: String, iconRes: Int, onClick: () -> Unit, modif
 @Composable
 private fun MenuGridRow(item: MenuItem.GridRow, onDismiss: () -> Unit) {
     val shape = MaterialTheme.shapes.large
-    val rows = item.cells.chunked(GRID_COLUMNS)
+    val columns = if (item.cells.size < GRID_COLUMNS) item.cells.size else GRID_COLUMNS
+    val rows = item.cells.chunked(columns)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -585,7 +642,7 @@ private fun MenuGridRow(item: MenuItem.GridRow, onDismiss: () -> Unit) {
                     )
                 }
                 Row(modifier = Modifier.height(QUAD_CELL_HEIGHT)) {
-                    repeat(GRID_COLUMNS) { col ->
+                    repeat(columns) { col ->
                         if (col > 0) MenuQuadCellDivider()
                         val cell = rowCells.getOrNull(col)
                         if (cell == null) {
@@ -695,8 +752,13 @@ private fun MenuIconRow(row: MenuItem.IconRow, onDismiss: () -> Unit) {
  * content is composed. Keep in sync with the row composables.
  */
 private fun List<MenuItem>.menuHeightDp(): Dp =
-    MENU_TOP_PADDING + fold(0.dp) { acc, item ->
-        acc + when (item) {
+    MENU_TOP_PADDING + toBlocks().fold(0.dp) { acc, block ->
+        val item = block.first()
+        acc + if (item.isListRow()) {
+            GROUP_VERTICAL_PADDING * 2 + block.fold(0.dp) { sum, row ->
+                sum + if (row is MenuItem.Divider) DIVIDER_THICKNESS else ACTION_ROW_HEIGHT
+            }
+        } else when (item) {
             is MenuItem.Action, is MenuItem.Toggle -> ACTION_ROW_HEIGHT
             is MenuItem.ToolbarRow -> TOOLBAR_ROW_HEIGHT
             is MenuItem.PillRow -> PILL_ROW_VERTICAL_PADDING * 2 + PILL_CHIP_HEIGHT
@@ -712,9 +774,11 @@ private fun List<MenuItem>.menuHeightDp(): Dp =
 private const val MENU_WIDTH_DP = 280
 private const val ICON_ROW_SLOT_COUNT = 3
 private const val GRID_COLUMNS = 3
+private const val MENU_GLASS_ALPHA = 0.72f
 private const val DISABLED_ALPHA = 0.5f
 
-private val MENU_TOP_PADDING = 8.dp
+private val MENU_TOP_PADDING = 0.dp
+private val GROUP_VERTICAL_PADDING = 4.dp
 private val ACTION_ROW_HEIGHT = 48.dp
 private val TOOLBAR_ROW_HEIGHT = 56.dp
 private val TOOLBAR_BUTTON_HEIGHT = 48.dp
