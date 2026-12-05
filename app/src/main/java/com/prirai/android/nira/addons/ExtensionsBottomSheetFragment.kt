@@ -65,19 +65,15 @@ import com.prirai.android.nira.ui.components.NiraCardRow
 import com.prirai.android.nira.ui.components.NiraEmptyState
 import com.prirai.android.nira.ui.components.NiraLoadingIndicator
 import com.prirai.android.nira.ui.components.NiraSheetHeader
+import com.prirai.android.nira.ui.components.NiraWindowDialogFragment
 import com.prirai.android.nira.ui.theme.NiraTheme
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.addons.ui.translateName
 import mozilla.components.lib.state.ext.observeAsComposableState
 
-private fun Context.getColorFromAttr(attr: Int): Int {
-    val typedValue = android.util.TypedValue()
-    theme.resolveAttribute(attr, typedValue, true)
-    return typedValue.data
-}
-
-class ExtensionsBottomSheetFragment : BottomSheetDialogFragment() {
+/** Floating extensions window, the same shell as History, Downloads and Bookmarks. */
+class ExtensionsBottomSheetFragment : NiraWindowDialogFragment() {
 
     companion object {
         const val TAG = "ExtensionsBottomSheet"
@@ -87,52 +83,30 @@ class ExtensionsBottomSheetFragment : BottomSheetDialogFragment() {
         fun clearCache() = Unit
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setStyle(STYLE_NORMAL, R.style.AppBottomSheetDialogTheme)
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val store = context.components.store
-                val extensions by store.observeAsComposableState { it.extensions }
-                val selectedTab by store.observeAsComposableState { it.selectedTab }
-                val addons = remember(extensions, selectedTab) {
-                    (extensions ?: emptyMap()).installedUserAddons(
-                        privateBrowsing = selectedTab?.content?.private == true,
-                    )
-                }
-
-                val prefs = UserPreferences(context)
-                NiraTheme(
-                    darkTheme = ThemeManager.isDarkMode(context),
-                    amoledMode = prefs.amoledMode,
-                    dynamicColor = prefs.dynamicColors
-                ) {
-                    ExtensionsBottomSheetContent(
-                        addons = addons,
-                        isLoading = false,
-                        onAddonClick = { addon ->
-                            handleAddonClick(context, addon)
-                        },
-                        onManageAddonsClick = {
-                            val intent = Intent(requireContext(), AddonsActivity::class.java)
-                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                            startActivity(intent)
-                            dismiss()
-                        },
-                        onDismiss = { dismiss() }
-                    )
-                }
-            }
+    @Composable
+    override fun WindowContent() {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val store = context.components.store
+        val extensions by store.observeAsComposableState { it.extensions }
+        val selectedTab by store.observeAsComposableState { it.selectedTab }
+        val addons = remember(extensions, selectedTab) {
+            (extensions ?: emptyMap()).installedUserAddons(
+                privateBrowsing = selectedTab?.content?.private == true,
+            )
         }
+
+        ExtensionsBottomSheetContent(
+            addons = addons,
+            isLoading = false,
+            onAddonClick = { addon -> handleAddonClick(context, addon) },
+            onManageAddonsClick = {
+                val intent = Intent(requireContext(), AddonsActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                startActivity(intent)
+                dismiss()
+            },
+            onDismiss = { dismiss() }
+        )
     }
 
     private fun handleAddonClick(context: Context, addon: Addon) {
@@ -184,25 +158,6 @@ class ExtensionsBottomSheetFragment : BottomSheetDialogFragment() {
             context.startActivity(intent)
         }
     }
-
-
-
-    override fun onResume() {
-        super.onResume()
-        dialog?.window?.let { win ->
-            val userPreferences = UserPreferences(requireContext())
-            val isDarkTheme = ThemeManager.isDarkMode(requireContext())
-
-            val bgColor = if (userPreferences.amoledMode && isDarkTheme) {
-                Color.BLACK
-            } else {
-                requireContext().getColorFromAttr(R.attr.colorSurface)
-            }
-
-            win.decorView.setBackgroundColor(bgColor)
-            win.navigationBarColor = bgColor
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -214,17 +169,14 @@ fun ExtensionsBottomSheetContent(
     onManageAddonsClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    // The dialog theme's rounded_bottom_sheet provides the sheet chrome
-    // (28dp top corners, colorSurface); the content draws no second surface.
+    // The hosting NiraWindowDialogFragment draws the rounded surface.
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
             NiraSheetHeader(
                 title = stringResource(R.string.extensions),
                 onClose = onDismiss,
-                
-                dividerAlpha = null,
-                contentPadding = PaddingValues(start = 24.dp, end = 16.dp, bottom = 6.dp),
+                showClose = false,
             )
 
             // Content

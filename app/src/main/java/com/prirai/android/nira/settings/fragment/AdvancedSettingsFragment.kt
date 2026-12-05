@@ -106,6 +106,14 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
         }
 
         switchPreference(
+            preference = getString(R.string.key_push_service),
+            isChecked = UserPreferences(requireContext()).pushServiceEnabled,
+        ) {
+            UserPreferences(requireContext()).pushServiceEnabled = it
+            com.prirai.android.nira.push.PushService.sync(requireContext())
+        }
+
+        switchPreference(
             preference = requireContext().resources.getString(R.string.key_prompt_external_downloader),
             isChecked = UserPreferences(requireContext()).promptExternalDownloader
         ) {
@@ -413,8 +421,7 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             owner = this,
             view = view,
         )
-    }
-}
+    }}
 
 @Composable
 private fun XpiLinkDialog(

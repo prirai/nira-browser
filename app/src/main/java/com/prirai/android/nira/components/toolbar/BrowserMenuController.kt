@@ -192,9 +192,8 @@ class DefaultBrowserToolbarMenuController(
                 bookmarksBottomSheet.show(activity.supportFragmentManager, "BookmarksBottomSheet")
             }
 
-            is ToolbarMenu.Item.History -> browserAnimator.captureEngineViewAndDrawStatically {
+            is ToolbarMenu.Item.History ->
                 com.prirai.android.nira.history.HistoryDialogFragment.show(activity.supportFragmentManager)
-            }
 
             is ToolbarMenu.Item.NewTab -> {
                 val profileManager = com.prirai.android.nira.browser.profile.ProfileManager.getInstance(activity)

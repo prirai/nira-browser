@@ -5,7 +5,6 @@
     <string name="licenses">开放源代码许可证</string>
     <string name="custom">自定义</string>
     <string name="tabs">标签</string>
-    <string name="tab_grid">以网格样式显示标签</string>
     <string name="action_print">打印</string>
     <string name="action_add_to_homescreen">添加到主屏幕</string>
     <string name="action_history">历史记录</string>

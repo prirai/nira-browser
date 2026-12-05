@@ -114,7 +114,6 @@ internal fun BookmarkSiteEditDialog(
 
         if (manager.save()) {
             Toast.makeText(context, R.string.successful, Toast.LENGTH_SHORT).show()
-            syncBookmarkToPlaces(context, trimmedUrl, title)
             onSaved()
         } else {
             Toast.makeText(context, R.string.failed, Toast.LENGTH_LONG).show()
@@ -572,24 +571,6 @@ internal fun defaultBookmarkFolder(context: Context, manager: BookmarkManager): 
         }
     }
     return manager.root
-}
-
-/**
- * Mirrors a saved bookmark into the Gecko places storage, as the original
- * add-bookmark dialog did after every successful save.
- */
-internal fun syncBookmarkToPlaces(context: Context, url: String, title: String?) {
-    CoroutineScope(Dispatchers.IO).launch {
-        try {
-            context.components.bookmarksStorage.addItem(
-                "toolbar_____",
-                url,
-                title ?: url,
-                UInt.MAX_VALUE,
-            )
-        } catch (_: Exception) {
-        }
-    }
 }
 
 internal fun isDescendantOf(folder: BookmarkFolderItem, ancestor: BookmarkFolderItem): Boolean {

@@ -5,7 +5,6 @@
     <string name="licenses">Licencje Open Source</string>
     <string name="custom">Niestandardowy</string>
     <string name="tabs">Karty</string>
-    <string name="tab_grid">Pokaż karty pogrupowane w kratki</string>
     <string name="action_print">Drukuj</string>
     <string name="action_add_to_homescreen">Dodaj do ekranu głównego</string>
     <string name="action_history">Historia</string>

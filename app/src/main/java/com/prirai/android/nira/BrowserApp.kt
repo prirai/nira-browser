@@ -68,6 +68,11 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
         if (!isMainProcess()) {
             return
         }
+        if (BuildConfig.DEBUG) {
+            mozilla.components.support.base.log.Log.addSink(
+                mozilla.components.support.base.log.sink.AndroidLogSink()
+            )
+        }
 
         // LogFactProcessor forwards every mozilla-components Fact to logcat
         // for the life of the process. That's useful while developing but it
@@ -124,6 +129,7 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
         // lazy on Main"; keeping warmUp() for its documented pre-warm
         // benefit.
         components.engine.warmUp()
+        com.prirai.android.nira.push.PushService.sync(this)
 
         // Theme + DynamicColors are applied in BrowserActivity.onCreate before
         // super.onCreate - the Application-level pass was redundant work
@@ -290,10 +296,14 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
         // fxaSyncManager lazy.
         applicationScope.launch(Dispatchers.IO) {
             try {
+                android.util.Log.d("FxaAuth", "starting FxA")
                 components.registerSyncableStores()
                 components.fxaSyncManager.start()
+                components.fxaSyncManager.startPublishingTabs(components.store, components.remoteTabsStorage)
                 logger.info("FxA sync manager start() completed")
-            } catch (_: Exception) { /* sync unavailable */ }
+            } catch (e: Exception) {
+                android.util.Log.e("FxaAuth", "FxA startup failed", e)
+            }
         }
 
         // Schedule the periodic per-site cookie sweeper. Idempotent -
@@ -338,9 +348,25 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             components.publicSuffixList.prefetch()
         }
         
+        com.prirai.android.nira.webapp.WebAppLinkRouter.start(this, applicationScope)
+
         // Restore downloads in background
         applicationScope.launch(Dispatchers.Main) {
             components.downloadsUseCases.restoreDownloads()
+            // No service survives a process death, so anything still marked active is really
+            // stopped; show it as paused so Resume continues from the saved parts.
+            components.store.state.downloads.values
+                .filter {
+                    it.status == mozilla.components.browser.state.state.content.DownloadState.Status.DOWNLOADING ||
+                        it.status == mozilla.components.browser.state.state.content.DownloadState.Status.INITIATED
+                }
+                .forEach {
+                    components.store.dispatch(
+                        mozilla.components.browser.state.action.DownloadAction.UpdateDownloadAction(
+                            it.copy(status = mozilla.components.browser.state.state.content.DownloadState.Status.PAUSED),
+                        ),
+                    )
+                }
         }
         
         // Mark the visual completeness queue as ready - this will run all queued tasks

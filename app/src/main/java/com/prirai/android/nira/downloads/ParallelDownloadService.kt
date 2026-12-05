@@ -28,6 +28,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.action.DownloadAction
 import mozilla.components.browser.state.state.content.DownloadState
@@ -108,7 +109,7 @@ class ParallelDownloadService : Service() {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            buildNotification("Downloads"),
+            buildNotification(emptyList(), 0L),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             } else {
@@ -123,6 +124,36 @@ class ParallelDownloadService : Service() {
             }
             ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             receiverRegistered = true
+        }
+        startNotificationLoop()
+    }
+
+    private fun startNotificationLoop() {
+        scope.launch {
+            var lastBytes = -1L
+            var lastTime = System.currentTimeMillis()
+            var speed = 0L
+            while (isActive) {
+                delay(1000)
+                val active = jobs.keys.mapNotNull { components.store.state.downloads[it] }
+                    .filter { it.status == DownloadState.Status.DOWNLOADING }
+                if (active.isEmpty()) continue
+                val bytes = active.sumOf { it.currentBytesCopied }
+                val now = System.currentTimeMillis()
+                if (lastBytes >= 0 && now > lastTime) {
+                    val instant = ((bytes - lastBytes).coerceAtLeast(0) * 1000) / (now - lastTime)
+                    speed = if (speed == 0L) instant else (speed * 0.6 + instant * 0.4).toLong()
+                }
+                lastBytes = bytes
+                lastTime = now
+                val manager = androidx.core.app.NotificationManagerCompat.from(this@ParallelDownloadService)
+                if (manager.areNotificationsEnabled()) {
+                    try {
+                        manager.notify(NOTIFICATION_ID, buildNotification(active, speed))
+                    } catch (_: SecurityException) {
+                    }
+                }
+            }
         }
     }
 
@@ -167,6 +198,7 @@ class ParallelDownloadService : Service() {
                 update(download.id) { it.copy(status = DownloadState.Status.FAILED) }
             } finally {
                 jobs.remove(download.id)
+                threadCounts.update { it - download.id }
                 if (jobs.isEmpty()) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
@@ -219,6 +251,7 @@ class ParallelDownloadService : Service() {
         dir.mkdirs()
         val threadCount = DownloadController.PARALLEL_THREADS
         val chunkSize = total / threadCount
+        threadCounts.update { it + (download.id to threadCount) }
 
         coroutineScope {
             val progress = launch {
@@ -436,13 +469,62 @@ class ParallelDownloadService : Service() {
         )
     }
 
-    private fun buildNotification(text: String): Notification {
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+    private fun actionIntent(action: String, id: String): android.app.PendingIntent {
+        val intent = Intent(action)
+            .setPackage(packageName)
+            .putExtra(INTENT_EXTRA_DOWNLOAD_ID, id)
+        return android.app.PendingIntent.getBroadcast(
+            this,
+            (action + id).hashCode(),
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun buildNotification(active: List<DownloadState>, speed: Long): Notification {
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_baseline_download_24)
-            .setContentTitle("Downloading")
-            .setContentText(text)
             .setOngoing(true)
-            .build()
+            .setOnlyAlertOnce(true)
+            .setContentIntent(
+                android.app.PendingIntent.getActivity(
+                    this,
+                    0,
+                    Intent(this, com.prirai.android.nira.BrowserActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+                )
+            )
+        if (active.isEmpty()) {
+            return builder.setContentTitle(getString(R.string.status_downloading)).setProgress(0, 0, true).build()
+        }
+        val total = active.sumOf { it.contentLength ?: 0L }
+        val done = active.sumOf { it.currentBytesCopied }
+        val percent = if (total > 0) (done * 100 / total).toInt() else 0
+        val remaining = total - done
+        val eta = if (speed > 0 && remaining > 0) " · " + com.prirai.android.nira.torrent.TorrentFormat.eta(remaining / speed) + " left" else ""
+        val speedText = if (speed > 0) " · " + android.text.format.Formatter.formatShortFileSize(this, speed) + "/s" else ""
+        val progressText = getString(
+            R.string.download_notification_progress,
+            percent,
+            android.text.format.Formatter.formatShortFileSize(this, done),
+            android.text.format.Formatter.formatShortFileSize(this, total),
+        ) + speedText + eta
+        val single = active.singleOrNull()
+        if (single != null) {
+            builder.setContentTitle(single.fileName ?: single.url)
+                .setContentText(progressText)
+                .setSubText(getString(R.string.download_threads, threadCounts.value[single.id] ?: 1))
+                .setProgress(100, percent, total <= 0)
+                .addAction(0, getString(R.string.pause), actionIntent(DownloadController.ACTION_PAUSE, single.id))
+                .addAction(0, getString(android.R.string.cancel), actionIntent(DownloadController.ACTION_CANCEL, single.id))
+        } else {
+            builder.setContentTitle(getString(R.string.downloads_active_count, active.size))
+                .setContentText(progressText)
+                .setSubText(getString(R.string.download_threads_total, active.sumOf { threadCounts.value[it.id] ?: 1 }))
+                .setProgress(100, percent, total <= 0)
+        }
+        return builder.build()
     }
 
     /**
@@ -467,6 +549,11 @@ class ParallelDownloadService : Service() {
         private const val TAG = "ParallelDownload"
         private const val CHANNEL_ID = "nira_parallel_downloads"
         private const val NOTIFICATION_ID = 7101
+
+        private val threadCounts = kotlinx.coroutines.flow.MutableStateFlow<Map<String, Int>>(emptyMap())
+
+        /** Connections in use per download id; only parallel downloads appear here. */
+        val activeThreads: kotlinx.coroutines.flow.StateFlow<Map<String, Int>> = threadCounts
 
         /**
          * Canonical Android APK MIME. See

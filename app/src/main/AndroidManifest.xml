@@ -254,6 +254,50 @@
         />
 
     <service
+            android:name=".push.PushService"
+            android:foregroundServiceType="specialUse"
+            android:exported="false"
+        >
+      <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="web_push_connection"
+            />
+    </service>
+
+    <service
+            android:name=".torrent.TorrentService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false"
+        />
+
+    <receiver
+            android:name=".torrent.TorrentActionReceiver"
+            android:exported="false"
+        />
+
+    <activity
+            android:name=".torrent.TorrentAddActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:exported="true"
+        >
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="magnet" />
+        </intent-filter>
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="content" />
+            <data android:scheme="file" />
+            <data android:mimeType="application/x-bittorrent" />
+        </intent-filter>
+    </activity>
+
+    <service
             android:name=".downloads.ParallelDownloadService"
             android:foregroundServiceType="dataSync"
             android:exported="false"

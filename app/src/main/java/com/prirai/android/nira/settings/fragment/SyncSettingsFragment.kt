@@ -79,6 +79,21 @@ class SyncSettingsFragment : BaseSettingsFragment() {
             }
         }
 
+        // Profile the account is linked to; only changeable before sign-in.
+        findPreference<androidx.preference.ListPreference>(getString(R.string.key_sync_profile))?.apply {
+            val profileManager = com.prirai.android.nira.browser.profile.ProfileManager.getInstance(requireContext())
+            val profiles = profileManager.getAllProfiles()
+            entries = profiles.map { it.name }.toTypedArray()
+            entryValues = profiles.map { it.id }.toTypedArray()
+            value = syncManager.syncProfileId.value
+            setOnPreferenceChangeListener { _, newValue ->
+                syncManager.setSyncProfile(newValue as String)
+                value = newValue
+                refreshUi()
+                false
+            }
+        }
+
         // Sync now
         clickablePreference(preference = getString(R.string.key_sync_now)) {
             lifecycleScope.launch { syncManager.triggerSync() }
@@ -300,6 +315,16 @@ class SyncSettingsFragment : BaseSettingsFragment() {
                 }
                 isEnabled = !isSigningIn
             }
+        }
+
+        findPreference<androidx.preference.ListPreference>(getString(R.string.key_sync_profile))?.apply {
+            val name = entries?.getOrNull(entryValues?.indexOf(syncManager.syncProfileId.value) ?: -1)
+                ?: syncManager.syncProfileId.value
+            isEnabled = !signedIn && !isSigningIn
+            summary = context.getString(
+                if (signedIn) R.string.sync_profile_summary_linked else R.string.sync_profile_summary_unlinked,
+                name,
+            )
         }
 
         // Sync now - only while signed in, disabled while a sync runs

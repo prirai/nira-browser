@@ -9,7 +9,6 @@ import com.prirai.android.nira.BrowserActivity
 import com.prirai.android.nira.R
 import com.prirai.android.nira.browser.BrowsingMode
 import com.prirai.android.nira.browser.SearchEngineList
-import com.prirai.android.nira.browser.bookmark.CustomBookmarksStorage
 import com.prirai.android.nira.ext.components
 import com.prirai.android.nira.preferences.UserPreferences
 import com.prirai.android.nira.search.SearchEngineSource
@@ -108,7 +107,7 @@ class AwesomeBarView(
 
         bookmarksStorageSuggestionProvider =
             BookmarksStorageSuggestionProvider(
-                bookmarksStorage = CustomBookmarksStorage(activity),
+                bookmarksStorage = components.bookmarksStorage,
                 loadUrlUseCase = loadUrlUseCase,
                 icons = components.icons,
                 engine = engineForSpeculativeConnects,

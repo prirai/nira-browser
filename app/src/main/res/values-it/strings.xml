@@ -292,7 +292,6 @@
     <string name="tab_count_background">Sfondo conteggio schede</string>
     <string name="tab_description">Scheda: %1$s, %2$s %3$s</string>
     <string name="tab_favicon">Favicon scheda</string>
-    <string name="tab_grid">Visualizza schede in griglia</string>
     <string name="tab_in_island_description">nell\'isola %1$s</string>
     <string name="tab_island_name">Isola Schede</string>
     <string name="tab_removed">Scheda rimossa</string>

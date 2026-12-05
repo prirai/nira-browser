@@ -235,8 +235,14 @@ class PwaSuggestionManager(private val context: Context) {
         }
         val seen = base.map { normalize(it.url) }.toMutableSet()
         val seenHosts = base.map { hostOf(it.url) }.toMutableSet()
-        return base + hermit.filter { seen.add(normalize(it.url)) && seenHosts.add(hostOf(it.url)) }
+        // The same app can live on different hosts (maps.google.com vs google.com/maps), so match names too.
+        val seenNames = base.map { nameKey(it.name) }.toMutableSet()
+        return base + hermit.filter {
+            seen.add(normalize(it.url)) && seenHosts.add(hostOf(it.url)) && seenNames.add(nameKey(it.name))
+        }
     }
+
+    private fun nameKey(name: String) = name.lowercase().filter { it.isLetterOrDigit() }
 
     private fun hostOf(url: String) = normalize(url).substringBefore('/')
 

@@ -39,6 +39,14 @@ class DownloadConfirmationMiddleware(
     ) {
         if (action is DownloadAction.AddDownloadAction) {
             val download = action.download
+            if (com.prirai.android.nira.torrent.TorrentEngine.isTorrentUrl(download.url, download.contentType)) {
+                // .torrent files go to the torrent engine instead of being saved as plain files.
+                download.sessionId?.let {
+                    store.dispatch(mozilla.components.browser.state.action.ContentAction.ConsumeDownloadAction(it, download.id))
+                }
+                com.prirai.android.nira.torrent.TorrentAddActivity.launch(applicationContext, download.url)
+                return
+            }
             // Persist to storage so that DownloadMiddleware.updateDownload works correctly
             // when the service later dispatches UpdateDownloadAction with new statuses.
             if (!download.private) {

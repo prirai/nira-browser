@@ -164,7 +164,6 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
     var fontSizeFactor by floatPreference(FONT_SIZE_FACTOR, 1f)
 
     var stackFromBottom by booleanPreference(STACK_FROM_BOTTOM, false)
-    var showTabsInGrid by booleanPreference(SHOW_TABS_IN_GRID, false)
     var showContextualToolbar by booleanPreference(SHOW_CONTEXTUAL_TOOLBAR, true)
     var showTabGroupBar by booleanPreference(SHOW_TAB_GROUP_BAR, true)
     var swipeToRefresh by booleanPreference(SWIPE_TO_REFRESH, true)
@@ -181,6 +180,7 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
     var allowScreenshotsInPrivate by booleanPreference(ALLOW_SCREENSHOTS_IN_PRIVATE, false)
     var resistFingerprinting by booleanPreference(RESIST_FINGERPRINTING, false)
     var promptExternalDownloader by booleanPreference(PROMPT_EXTERNAL_DOWNLOADER, false)
+    var pushServiceEnabled by booleanPreference("push_service_enabled", false)
     var addonSort by intPreference(ADDON_SORT, AddonSortType.RATING.ordinal)
     var showUrlProtocol by booleanPreference(SHOW_URL_PROTOCOL, false)
     var searchSuggestionsEnabled by booleanPreference(SEARCH_SUGGESTIONS, true)
@@ -271,6 +271,7 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
     // Sync engine toggles — each controls whether that engine participates in Firefox Sync
     var syncHistoryEnabled by booleanPreference(SYNC_HISTORY_ENABLED, true)
     var syncTabsEnabled by booleanPreference(SYNC_TABS_ENABLED, true)
+    var syncProfileId by stringPreference(SYNC_PROFILE_ID, "default")
     var syncBookmarksEnabled by booleanPreference(SYNC_BOOKMARKS_ENABLED, true)
 
     // Status bar blur - forced enabled on Android 12+, disabled on older versions
@@ -314,7 +315,6 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
         const val FONT_SIZE_FACTOR = "font_size_factor"
         const val HIDE_URL_BAR = "hide_url_bar"
         const val STACK_FROM_BOTTOM = "stack_from_bottom"
-        const val SHOW_TABS_IN_GRID = "show_tabs_in_grid"
         const val SHOW_CONTEXTUAL_TOOLBAR = "show_contextual_toolbar"
         const val SHOW_TAB_GROUP_BAR = "show_tab_group_bar"
         const val SWIPE_TO_REFRESH = "swipe_to_refresh"
@@ -341,6 +341,7 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
         const val KEEP_WALLPAPER_DIMMED = "keep_wallpaper_dimmed"
         const val SYNC_HISTORY_ENABLED = "sync_history_enabled"
         const val SYNC_TABS_ENABLED = "sync_tabs_enabled"
+        const val SYNC_PROFILE_ID = "sync_profile_id"
         const val SYNC_BOOKMARKS_ENABLED = "sync_bookmarks_enabled"
         const val ADDON_SORT = "addon_sort"
         const val ETP_LEVEL = "etp_level"

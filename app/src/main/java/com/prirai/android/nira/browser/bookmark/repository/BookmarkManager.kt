@@ -4,40 +4,58 @@ import android.content.Context
 import com.prirai.android.nira.browser.bookmark.items.BookmarkFolderItem
 import com.prirai.android.nira.browser.bookmark.items.BookmarkItem
 import com.prirai.android.nira.browser.bookmark.items.BookmarkSiteItem
+import com.prirai.android.nira.ext.components
+import com.prirai.android.nira.utils.BookmarkUtils
 import com.squareup.moshi.JsonReader
 import com.squareup.moshi.JsonWriter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import mozilla.components.concept.storage.BookmarkInfo
+import mozilla.components.concept.storage.BookmarkNode
+import mozilla.components.concept.storage.BookmarkNodeType
 import mozilla.components.support.base.log.logger.Logger
+import okio.Buffer
 import okio.buffer
-import okio.sink
 import okio.source
 import java.io.File
 import java.io.IOException
-import java.io.Serializable
+import java.util.concurrent.ConcurrentHashMap
 
-class BookmarkManager private constructor(context: Context) : Serializable {
-    val file = File(context.getDir("bookmarks", Context.MODE_PRIVATE), "bookmarks.dat")
+/**
+ * In-memory bookmark tree backed by the Application Services Places database
+ * (`components.bookmarksStorage`), so bookmarks sync with Firefox accounts in both directions.
+ *
+ * The tree is edited in place by the UI; [save] reconciles it against Places. The top level
+ * is Places' mobile root. Desktop roots (menu, toolbar, other) show up as read-write folders at
+ * the end of the top level and are never moved or deleted themselves.
+ */
+class BookmarkManager private constructor(context: Context) {
+    private val appContext = context.applicationContext
+    private val legacyFile = File(appContext.getDir("bookmarks", Context.MODE_PRIVATE), "bookmarks.dat")
     val root = BookmarkFolderItem(null, null, -1)
-    private val siteIndex = ArrayList<BookmarkSiteItem>()
-    private val siteComparator: Comparator<BookmarkSiteItem> = Comparator { s1, s2 -> s1.url.hashCode().compareTo(s2.url.hashCode()) }
+    private val urls: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val lock = Any()
     private val logger = Logger("BookmarkManager")
+
+    private val storage get() = appContext.components.bookmarksStorage
 
     init {
         initialize()
     }
 
     companion object {
+        private const val PLACES_ROOT = "root________"
+        private const val MOBILE_ROOT = "mobile______"
+        private val DESKTOP_ROOTS = mapOf(
+            "menu________" to "Bookmarks Menu",
+            "toolbar_____" to "Bookmarks Toolbar",
+            "unfiled_____" to "Other Bookmarks",
+        )
+
         @Volatile
         private var instance: BookmarkManager? = null
 
-        /**
-         * Threadsafe singleton accessor. Uses double-checked locking with a
-         * `@Volatile` field so that concurrent callers on different threads
-         * cannot each construct their own `BookmarkManager` (the old
-         * implementation had a plain `if (instance == null) instance = ...`
-         * race that could produce two managers pointing at the same
-         * `bookmarks.dat` file, with the corresponding possibility of
-         * concurrent-writer data corruption).
-         */
         fun getInstance(context: Context): BookmarkManager {
             return instance ?: synchronized(this) {
                 instance ?: BookmarkManager(context.applicationContext).also { instance = it }
@@ -45,61 +63,63 @@ class BookmarkManager private constructor(context: Context) : Serializable {
         }
     }
 
-    fun initialize(): Boolean {
-        root.clear()
-
-        if (!file.exists() || file.isDirectory){
-            return true
-        }
-
-        try {
-            JsonReader.of(file.source().buffer()).use {
-                root.readForRoot(it)
-                createIndex()
-
-                return true
-            }
-        } catch (e: IOException) {
-            // Bookmarks file is corrupt or unreadable. Return false so callers
-            // can react (currently none do - but at least the exception is
-            // no longer silently swallowed).
-            logger.error("Failed to read bookmarks from ${file.path}", e)
-        }
-        return false
+    /** Reloads the tree from Places (blocking) and imports the pre-Places `bookmarks.dat` once. */
+    fun initialize(): Boolean = synchronized(lock) {
+        val children = runBlocking(Dispatchers.IO) { loadFromPlaces() } ?: return false
+        replaceChildren(children)
+        migrateLegacyFile()
+        true
     }
 
-    fun save(): Boolean {
-        file.parentFile?.apply {
-            if (!exists()) mkdirs()
-        }
+    /** Reloads from Places, e.g. after a sync. The swap happens on the main thread. */
+    suspend fun reload() {
+        val children = withContext(Dispatchers.IO) { loadFromPlaces() } ?: return
+        withContext(Dispatchers.Main) { synchronized(lock) { replaceChildren(children) } }
+    }
 
-        try {
-            JsonWriter.of(file.sink().buffer()).use {
-                root.writeForRoot(it)
-                return true
-            }
+    fun save(): Boolean = synchronized(lock) {
+        rebuildIndex()
+        runBlocking(Dispatchers.IO) { reconcile() }
+    }
+
+    /** Removes every bookmark, including those in the desktop roots. */
+    fun clear(): Boolean = synchronized(lock) {
+        root.clear()
+        rebuildIndex()
+        save()
+    }
+
+    /** Serialises the tree in Nira's JSON export format. */
+    fun exportJson(): ByteArray = synchronized(lock) {
+        val buffer = Buffer()
+        JsonWriter.of(buffer).use { root.writeForRoot(it) }
+        buffer.readByteArray()
+    }
+
+    /** Replaces all bookmarks with a Nira JSON export. Returns false if [content] is not one. */
+    fun importJson(content: String): Boolean = synchronized(lock) {
+        val imported = BookmarkFolderItem(null, null, -1)
+        val ok = try {
+            JsonReader.of(Buffer().writeUtf8(content)).use { imported.readForRoot(it) }
         } catch (e: IOException) {
-            // Bookmarks write failed - disk full, permissions, etc. Callers
-            // observe the returned `false`; see BrowserFragment "Add Bookmark"
-            // menu action which surfaces this to the user as a Toast.
-            logger.error("Failed to save bookmarks to ${file.path}", e)
+            logger.error("Failed to parse bookmarks export", e)
+            false
         }
-
-        return false
+        if (!ok) return false
+        root.clear()
+        imported.list.toList().forEach { reparent(it, root) }
+        rebuildIndex()
+        save()
     }
 
     fun addFirst(folder: BookmarkFolderItem, item: BookmarkItem) {
         folder.list.add(0, item)
-        if (item is BookmarkSiteItem) {
-            addToIndex(item)
-        }
+        indexAdded(item)
     }
 
     fun add(folder: BookmarkFolderItem, item: BookmarkItem) {
         folder.add(item)
-        if (item is BookmarkSiteItem) {
-            addToIndex(item)
-        }
+        indexAdded(item)
     }
 
     fun moveToFirst(folder: BookmarkFolderItem, item: BookmarkItem) {
@@ -108,208 +128,208 @@ class BookmarkManager private constructor(context: Context) : Serializable {
     }
 
     fun remove(folder: BookmarkFolderItem, index: Int) {
-        val item = folder.list.removeAt(index)
-
-        if (item is BookmarkSiteItem) {
-            removeSiteFromIndex(item)
-        }
+        folder.list.removeAt(index)
+        rebuildIndex()
     }
 
     fun removeAll(url: String) {
-        val it = siteIndex.iterator()
-        while (it.hasNext()) {
-            val site = it.next()
-            if (site.url == url) {
-                it.remove()
-                recursiveRemove(root, site)
-            }
-        }
+        removeUrlFrom(root, url)
+        rebuildIndex()
     }
 
     fun flattenFolder(parentFolder: BookmarkFolderItem, folderToFlatten: BookmarkFolderItem) {
-        // Get all items from the folder to be flattened
-        val itemsToMove = ArrayList(folderToFlatten.list)
-        
-        // Move all items to parent folder
-        itemsToMove.forEach { item ->
+        ArrayList(folderToFlatten.list).forEach { item ->
             folderToFlatten.list.remove(item)
             parentFolder.add(item)
-            
-            // Update parent reference for folders
-            if (item is BookmarkFolderItem) {
-                item.parent = parentFolder
-            }
+            if (item is BookmarkFolderItem) item.parent = parentFolder
         }
-        
-        // Remove the now-empty folder from parent
         parentFolder.list.remove(folderToFlatten)
-    }
-
-    private fun recursiveRemove(folder: BookmarkFolderItem, item: BookmarkItem): Boolean {
-        val it = folder.list.iterator()
-        while (it.hasNext()) {
-            val child = it.next()
-            if (child is BookmarkFolderItem) {
-                if (recursiveRemove(child, item))
-                    return true
-            } else if (child is BookmarkSiteItem) {
-                if (child == item) {
-                    it.remove()
-                    return true
-                }
-            }
-        }
-        return false
     }
 
     fun moveTo(from: BookmarkFolderItem, to: BookmarkFolderItem, siteIndex: Int) {
         val item = from.list.removeAt(siteIndex)
         to.list.add(item)
-        if (item is BookmarkFolderItem) {
-            item.parent = to
-        }
+        if (item is BookmarkFolderItem) item.parent = to
     }
 
-    fun isBookmarked(url: String?): Boolean {
-        if (url == null){
-            return false
-        }
+    fun isBookmarked(url: String?): Boolean = url != null && url in urls
 
-        var low = 0
-        var high = siteIndex.size - 1
-        val hash = url.hashCode()
+    operator fun get(id: Long): BookmarkItem? = if (id < 0) null else find(id, root)
 
-        while (low <= high) {
-            val mid = (low + high).ushr(1)
-            val itemHash = siteIndex[mid].url.hashCode()
-            when {
-                itemHash < hash -> low = mid + 1
-                itemHash > hash -> high = mid - 1
-                else -> {
-                    if (url == siteIndex[mid].url) {
-                        return true
-                    }
-                    for (i in mid - 1 downTo 0) {
-                        val nowHash = siteIndex[i].hashCode()
-                        if (hash != nowHash) {
-                            break
-                        }
-                        if (siteIndex[i].url == url) {
-                            return true
-                        }
-                    }
-                    for (i in mid + 1 until siteIndex.size) {
-                        val nowHash = siteIndex[i].hashCode()
-                        if (hash != nowHash) {
-                            break
-                        }
-                        if (siteIndex[i].url == url) {
-                            return true
-                        }
-                    }
-                }
-            }
-        }
-        return false
-    }
-
-    operator fun get(id: Long): BookmarkItem? {
-        return if (id < 0){
-            null
-        } else{
-            get(id, root)
-        }
-    }
-
-    private fun get(id: Long, root: BookmarkFolderItem): BookmarkItem? {
-        for (item in root.list) {
-            if (item.id == id) {
-                return item
-            } else if (item is BookmarkFolderItem) {
-                val inner = get(id, item)
-                if (inner != null) {
-                    return inner
-                }
-            }
+    private fun find(id: Long, folder: BookmarkFolderItem): BookmarkItem? {
+        for (item in folder.list) {
+            if (item.id == id) return item
+            if (item is BookmarkFolderItem) find(id, item)?.let { return it }
         }
         return null
     }
 
-    private fun createIndex() {
-        siteIndex.clear()
-        addToIndexFromFolder(root)
+    private fun removeUrlFrom(folder: BookmarkFolderItem, url: String) {
+        folder.list.removeAll { it is BookmarkSiteItem && it.url == url }
+        folder.list.forEach { if (it is BookmarkFolderItem) removeUrlFrom(it, url) }
     }
 
-    private fun addToIndexFromFolder(folder: BookmarkFolderItem) {
-        folder.list.forEach {
-            if (it is BookmarkFolderItem) {
-                addToIndexFromFolder(it)
+    private fun reparent(item: BookmarkItem, parent: BookmarkFolderItem) {
+        if (item is BookmarkFolderItem) item.parent = parent
+        parent.list.add(item)
+    }
+
+    private fun indexAdded(item: BookmarkItem) {
+        if (item is BookmarkSiteItem) urls.add(item.url) else rebuildIndex()
+    }
+
+    private fun rebuildIndex() {
+        urls.clear()
+        fun walk(folder: BookmarkFolderItem) {
+            folder.list.forEach {
+                if (it is BookmarkFolderItem) walk(it) else if (it is BookmarkSiteItem) urls.add(it.url)
             }
-            if (it is BookmarkSiteItem) {
-                addToIndex(it)
+        }
+        walk(root)
+    }
+
+    private fun replaceChildren(children: List<BookmarkItem>) {
+        root.clear()
+        children.forEach { root.list.add(it) }
+        rebuildIndex()
+    }
+
+    private suspend fun loadFromPlaces(): List<BookmarkItem>? {
+        val tree = storage.getTree(PLACES_ROOT, true).getOrNull() ?: return null
+        val top = mutableListOf<BookmarkItem>()
+        val desktop = mutableListOf<BookmarkItem>()
+        for (rootNode in tree.children.orEmpty()) {
+            if (rootNode.guid == MOBILE_ROOT) {
+                top.addAll(buildItems(rootNode.children, root))
+            } else if (rootNode.guid in DESKTOP_ROOTS && !rootNode.children.isNullOrEmpty()) {
+                val folder = BookmarkFolderItem(DESKTOP_ROOTS.getValue(rootNode.guid), root, BookmarkUtils.getNewId())
+                folder.guid = rootNode.guid
+                folder.list.addAll(buildItems(rootNode.children, folder))
+                desktop.add(folder)
+            }
+        }
+        return top + desktop
+    }
+
+    private fun buildItems(nodes: List<BookmarkNode>?, parent: BookmarkFolderItem): List<BookmarkItem> {
+        val items = mutableListOf<BookmarkItem>()
+        for (node in nodes.orEmpty().sortedBy { it.position }) {
+            when (node.type) {
+                BookmarkNodeType.FOLDER -> {
+                    val folder = BookmarkFolderItem(node.title ?: "", parent, BookmarkUtils.getNewId())
+                    folder.guid = node.guid
+                    folder.list.addAll(buildItems(node.children, folder))
+                    items.add(folder)
+                }
+                BookmarkNodeType.ITEM -> {
+                    val url = node.url ?: continue
+                    val site = BookmarkSiteItem(node.title?.ifBlank { null } ?: url, url, BookmarkUtils.getNewId())
+                    site.guid = node.guid
+                    items.add(site)
+                }
+                BookmarkNodeType.SEPARATOR -> Unit
+            }
+        }
+        return items
+    }
+
+    private fun migrateLegacyFile() {
+        if (!legacyFile.exists() || legacyFile.isDirectory) return
+        val legacy = BookmarkFolderItem(null, null, -1)
+        try {
+            JsonReader.of(legacyFile.source().buffer()).use { legacy.readForRoot(it) }
+        } catch (e: IOException) {
+            logger.error("Failed to read legacy bookmarks from ${legacyFile.path}", e)
+            return
+        }
+        mergeLegacy(legacy, root)
+        rebuildIndex()
+        if (save()) {
+            legacyFile.renameTo(File(legacyFile.parentFile, "bookmarks.dat.migrated"))
+        }
+    }
+
+    private fun mergeLegacy(from: BookmarkFolderItem, into: BookmarkFolderItem) {
+        for (item in from.list.toList()) {
+            when (item) {
+                is BookmarkSiteItem -> if (item.url !in urls) {
+                    into.list.add(item)
+                    urls.add(item.url)
+                }
+                is BookmarkFolderItem -> {
+                    val existing = into.list.filterIsInstance<BookmarkFolderItem>()
+                        .firstOrNull { it.title == item.title && it.guid !in DESKTOP_ROOTS }
+                    if (existing != null) {
+                        mergeLegacy(item, existing)
+                    } else {
+                        item.parent = into
+                        into.list.add(item)
+                        item.guid = null
+                        urls.addAll(collectUrls(item))
+                    }
+                }
             }
         }
     }
 
-    private fun addToIndex(site: BookmarkSiteItem) {
-        val hash = site.url.hashCode()
-        val index = siteIndex.binarySearch(site, siteComparator)
-        if (index < 0) {
-            siteIndex.add(index.inv(), site)
-        } else {
-            if (siteIndex[index] != site) {
-                for (i in index - 1 downTo 0) {
-                    val itemHash = siteIndex[i].url.hashCode()
-                    if (hash != itemHash) {
-                        break
-                    }
-                    if (siteIndex[i] == site) {
-                        return
-                    }
-                }
+    private fun collectUrls(folder: BookmarkFolderItem): List<String> =
+        folder.list.flatMap { if (it is BookmarkFolderItem) collectUrls(it) else listOfNotNull((it as? BookmarkSiteItem)?.url) }
 
-                for (i in index + 1 until siteIndex.size) {
-                    val itemHash = siteIndex[i].url.hashCode()
-                    if (hash != itemHash) {
-                        break
-                    }
-                    if (siteIndex[i] == site) {
-                        return
-                    }
+    /** Writes the in-memory tree to Places: adds new nodes, updates changed ones, then deletes removed ones. */
+    private suspend fun reconcile(): Boolean {
+        val snapshot = storage.getTree(PLACES_ROOT, true).getOrNull() ?: return false
+        val existing = HashMap<String, BookmarkNode>()
+        fun flatten(node: BookmarkNode) {
+            existing[node.guid] = node
+            node.children?.forEach { flatten(it) }
+        }
+        flatten(snapshot)
+
+        val present = HashSet<String>()
+        var ok = true
+
+        suspend fun sync(folder: BookmarkFolderItem, parentGuid: String) {
+            var dirty = false
+            var position = 0
+            for (child in folder.list.toList()) {
+                if (child.guid in DESKTOP_ROOTS) {
+                    present.add(child.guid!!)
+                    sync(child as BookmarkFolderItem, child.guid!!)
+                    continue
                 }
-                siteIndex.add(index, site)
+                val url = (child as? BookmarkSiteItem)?.url
+                val title = child.title ?: url ?: ""
+                val node = child.guid?.let { existing[it] }
+                if (node == null) {
+                    val result = if (child is BookmarkFolderItem) {
+                        storage.addFolder(parentGuid, title, position.toUInt())
+                    } else {
+                        storage.addItem(parentGuid, url!!, title, position.toUInt())
+                    }
+                    result.onSuccess { child.guid = it; dirty = true }
+                        .onFailure { ok = false; logger.error("Failed to add bookmark", it) }
+                } else if (dirty || node.parentGuid != parentGuid || node.position != position.toUInt() ||
+                    node.title != title || (url != null && node.url != url)
+                ) {
+                    storage.updateNode(node.guid, BookmarkInfo(parentGuid, position.toUInt(), title, url))
+                        .onFailure { ok = false; logger.error("Failed to update bookmark", it) }
+                    dirty = true
+                }
+                child.guid?.let { present.add(it) }
+                if (child is BookmarkFolderItem && child.guid != null) sync(child, child.guid!!)
+                position++
             }
         }
-    }
 
-    private fun removeSiteFromIndex(site: BookmarkSiteItem) {
-        val hash = site.url.hashCode()
-        val index = siteIndex.binarySearch(site, siteComparator)
-        if (index >= 0) {
-            if (siteIndex[index] == site) {
-                siteIndex.removeAt(index)
-                return
-            }
-            for (i in index - 1 downTo 0) {
-                val itemHash = siteIndex[i].url.hashCode()
-                if (hash != itemHash) {
-                    break
-                }
-                if (siteIndex[i] == site) {
-                    siteIndex.removeAt(index)
-                    return
-                }
-            }
-            for (i in index + 1 until siteIndex.size) {
-                val itemHash = siteIndex[i].url.hashCode()
-                if (hash != itemHash) {
-                    break
-                }
-                if (siteIndex[i] == site) {
-                    siteIndex.removeAt(index)
-                    return
-                }
-            }
+        sync(root, MOBILE_ROOT)
+
+        val removed = existing.keys.filter {
+            it !in present && it != PLACES_ROOT && it != MOBILE_ROOT && it !in DESKTOP_ROOTS
+        }.toSet()
+        for (guid in removed) {
+            if (existing.getValue(guid).parentGuid in removed) continue
+            storage.deleteNode(guid).onFailure { ok = false; logger.error("Failed to delete bookmark", it) }
         }
+        return ok
     }
 }

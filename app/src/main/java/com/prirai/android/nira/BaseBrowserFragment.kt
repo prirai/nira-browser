@@ -26,7 +26,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import com.prirai.android.nira.addons.WebExtensionPromptFeature
-import com.prirai.android.nira.auth.PasskeyAuthFeature
 import com.prirai.android.nira.browser.BrowsingMode
 import com.prirai.android.nira.browser.SwipeGestureLayout
 import com.prirai.android.nira.browser.home.SharedViewModel
@@ -136,7 +135,6 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
     private var fullScreenMediaSessionFeature =
         ViewBoundFeatureWrapper<MediaSessionFullscreenFeature>()
     private val searchFeature = ViewBoundFeatureWrapper<SearchFeature>()
-    private val passkeyAuthFeature = ViewBoundFeatureWrapper<PasskeyAuthFeature>()
     private var pipFeature: PictureInPictureFeature? = null
     val readerViewFeature = ViewBoundFeatureWrapper<ReaderModeIntegration>()
 
@@ -415,17 +413,6 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
                     useCase.invoke(request.query, parentSessionId = parentSession?.id)
                 }
             },
-            owner = this,
-            view = view
-        )
-
-        passkeyAuthFeature.set(
-            feature = PasskeyAuthFeature(
-                engine = requireContext().components.engine,
-                activity = requireActivity(),
-                store = store,
-                onGetTabId = { store.state.selectedTabId }
-            ),
             owner = this,
             view = view
         )

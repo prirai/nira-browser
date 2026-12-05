@@ -64,6 +64,11 @@ class AppRequestInterceptor(val context: Context) : RequestInterceptor {
             isRedirect, isDirectNavigation, isSubframeRequest
         )?.let { return it }
 
+        if (uri.startsWith("magnet:", ignoreCase = true)) {
+            com.prirai.android.nira.torrent.TorrentAddActivity.launch(context, uri)
+            return InterceptionResponse.Deny
+        }
+
         // Handle homepage type preference
         if (uri == "about:homepage" || uri == "about:blank") {
             val prefs = UserPreferences(context)
@@ -106,6 +111,14 @@ class AppRequestInterceptor(val context: Context) : RequestInterceptor {
             }
         }
         
+        // Links to a site with an installed web app open in that app, unless we're already in one.
+        if (!isSubframeRequest && webappSessions[engineSession] == null && (isDirectNavigation || !isSameDomain)) {
+            com.prirai.android.nira.webapp.WebAppLinkRouter.matchUnclaimed(context, uri)?.let { app ->
+                com.prirai.android.nira.webapp.WebAppLinkRouter.launch(context, app, uri)
+                return InterceptionResponse.Deny
+            }
+        }
+
         // Handle custom nira:// scheme for homepage interactions
         if (uri.startsWith("nira://")) {
             handleCustomScheme(uri)

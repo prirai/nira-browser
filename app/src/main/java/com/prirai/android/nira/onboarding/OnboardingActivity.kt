@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Search
@@ -111,11 +112,20 @@ class OnboardingActivity : AppCompatActivity() {
     }
 
     private fun completeOnboarding() {
+        if (intent.getBooleanExtra(EXTRA_REVISIT, false)) {
+            finish()
+            return
+        }
         userPreferences.firstLaunch = false
         val intent = Intent(this, BrowserActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         finish()
+    }
+
+    companion object {
+        /** Set when opened from Settings: finishing returns there instead of relaunching the browser. */
+        const val EXTRA_REVISIT = "revisit"
     }
 }
 
@@ -129,7 +139,7 @@ fun OnboardingScreen(
     // kdocs) so there is nothing meaningful to show. Pager length flexes
     // to accommodate.
     val includeUpdatesPage = !com.prirai.android.nira.BuildConfig.DEBUG
-    val pageCount = if (includeUpdatesPage) 9 else 8
+    val pageCount = if (includeUpdatesPage) 10 else 9
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
 
@@ -231,7 +241,8 @@ fun OnboardingScreen(
                         userPreferences.searchSuggestionsEnabled = v
                     }
                 )
-                7 -> if (includeUpdatesPage) {
+                7 -> StoragePage(userPreferences)
+                8 -> if (includeUpdatesPage) {
                     UpdatesPage(
                         updateChecksEnabled = updateChecksEnabled,
                         onUpdateChecksChanged = { enabled ->
@@ -244,14 +255,12 @@ fun OnboardingScreen(
                         appThemeChoice = appThemeChoice,
                         searchEngineIndex = searchEngineChoice,
                         trackingProtection = trackingProtection,
-                        onStart = onComplete,
                     )
                 }
-                8 -> GetStartedPage(
+                9 -> GetStartedPage(
                     appThemeChoice = appThemeChoice,
                     searchEngineIndex = searchEngineChoice,
-                    trackingProtection = trackingProtection,
-                    onStart = onComplete
+                    trackingProtection = trackingProtection
                 )
                 else -> WelcomePage()
             }
@@ -872,14 +881,58 @@ private fun UpdatesPage(
     }
 }
 
+// ─── Storage & background ───────────────────────────────────────────────────
+
+@Composable
+private fun StoragePage(userPreferences: UserPreferences) {
+    val context = LocalContext.current
+    var push by remember { mutableStateOf(userPreferences.pushServiceEnabled) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(32.dp))
+        OnboardingPageHeader(
+            icon = Icons.Rounded.Notifications,
+            title = stringResource(R.string.onboarding_storage_title),
+            subtitle = stringResource(R.string.onboarding_storage_subtitle)
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        OnboardingOptionGroup {
+            OnboardingOptionItem(
+                icon = { Icon(Icons.Rounded.Notifications, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)) },
+                title = stringResource(R.string.push_service),
+                subtitle = stringResource(R.string.push_service_summary),
+                highlightIcon = false,
+                onClick = {
+                    push = !push
+                    userPreferences.pushServiceEnabled = push
+                    com.prirai.android.nira.push.PushService.sync(context)
+                },
+                trailing = {
+                    Switch(checked = push, onCheckedChange = {
+                        push = it
+                        userPreferences.pushServiceEnabled = it
+                        com.prirai.android.nira.push.PushService.sync(context)
+                    })
+                }
+            )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
 // ─── Page 5: Get Started ────────────────────────────────────────────────────
 
 @Composable
 private fun GetStartedPage(
     appThemeChoice: Int,
     searchEngineIndex: Int,
-    trackingProtection: Boolean,
-    onStart: () -> Unit
+    trackingProtection: Boolean
 ) {
     val context = LocalContext.current
     val engines = remember { SearchEngineList(context).getEngines() }
@@ -971,15 +1024,6 @@ private fun GetStartedPage(
         }
 
         Spacer(modifier = Modifier.height(32.dp))
-
-        NiraActionButton(
-            text = stringResource(R.string.start_browsing),
-            onClick = onStart,
-            leading = Icons.Rounded.ArrowForward,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-        )
 
         Spacer(modifier = Modifier.height(24.dp))
     }

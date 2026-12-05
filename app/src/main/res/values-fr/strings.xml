@@ -292,7 +292,6 @@
     <string name="tab_count_background">Arrière-plan du nombre d\'onglets</string>
     <string name="tab_description">Onglet : %1$s, %2$s %3$s</string>
     <string name="tab_favicon">Favicon de l\'onglet</string>
-    <string name="tab_grid">Afficher les onglets sous forme de grille</string>
     <string name="tab_in_island_description">dans l\'îlot %1$s</string>
     <string name="tab_island_name">Îlot d\'onglets</string>
     <string name="tab_removed">Onglet supprimé</string>

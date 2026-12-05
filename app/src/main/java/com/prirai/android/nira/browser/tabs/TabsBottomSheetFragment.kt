@@ -48,7 +48,6 @@ import com.prirai.android.nira.browser.tabgroups.UnifiedTabGroupManager
 import com.prirai.android.nira.browser.tabs.compose.ProfileSwitcherRow
 import com.prirai.android.nira.browser.tabs.compose.TabViewModel
 import com.prirai.android.nira.browser.tabs.compose.TabSheetListView
-import com.prirai.android.nira.browser.tabs.compose.TabSheetGridView
 import com.prirai.android.nira.databinding.FragmentTabsBottomSheetBinding
 import com.prirai.android.nira.ext.components
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +68,7 @@ import androidx.core.content.edit
  * - Context menus for tab operations
  *
  * Architecture:
- * - UI: Jetpack Compose (TabSheetListView / TabSheetGridView)
+ * - UI: Jetpack Compose (TabSheetListView)
  * - State: TabViewModel with StateFlow
  * - Groups: UnifiedTabGroupManager
  * - Tabs: Mozilla Components Store
@@ -95,15 +94,8 @@ class TabsBottomSheetFragment : DialogFragment() {
     private val menuIsInGroupState = mutableStateOf(false) // Whether selected tab is in a group
 
     private var isInitializing = true
-    private val isGridViewState = mutableStateOf(false)
-    private val showSaveCollectionState = mutableStateOf(false)
-    private val showCollectionsState = mutableStateOf(false)
-    private var isGridView: Boolean
-        get() = isGridViewState.value
-        set(value) { isGridViewState.value = value }
-    private val viewPrefs by lazy {
-        requireContext().getSharedPreferences("tabs_view_prefs", android.content.Context.MODE_PRIVATE)
-    }
+    private val sectionState = mutableStateOf(com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS)
+
 
     /** ActivityResultLauncher registered at fragment creation time for profile ZIP import. */
     private val importProfileLauncher = registerForActivityResult(
@@ -249,8 +241,6 @@ class TabsBottomSheetFragment : DialogFragment() {
             showTabSearch()
         }
 
-        // Restore saved view preference; Compose header handles the toggle UI
-        isGridViewState.value = viewPrefs.getBoolean("is_grid_view", false)
     }
 
     private fun showTabSearch() {
@@ -606,8 +596,6 @@ class TabsBottomSheetFragment : DialogFragment() {
             }
         }
 
-        CollectionDialogs()
-
         // Use Scaffold for proper snackbar positioning
         Scaffold(
             snackbarHost = {
@@ -617,83 +605,67 @@ class TabsBottomSheetFragment : DialogFragment() {
                 )
             }
         ) { paddingValues ->
-            val isGridView by isGridViewState
             val tabs by viewModel.tabs.collectAsState()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                // Header: tab count + view mode toggle
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = pluralStringResource(R.plurals.tab_count, tabs.size, tabs.size),
-                        style = MaterialTheme.typography.titleMediumEmphasized
-                    )
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    if (!browsingModeManager.mode.isPrivate) {
-                        androidx.compose.material3.IconButton(onClick = { showSaveCollectionState.value = true }) {
-                            Icon(Icons.Rounded.BookmarkAdd, contentDescription = stringResource(R.string.collection_save_title))
-                        }
-                        androidx.compose.material3.IconButton(onClick = { showCollectionsState.value = true }) {
-                            Icon(Icons.Rounded.CollectionsBookmark, contentDescription = stringResource(R.string.collections_title))
-                        }
-                    }
-                    SingleChoiceSegmentedButtonRow {
-                        SegmentedButton(
-                            selected = !isGridView,
-                            onClick = {
-                                isGridViewState.value = false
-                                viewPrefs.edit { putBoolean("is_grid_view", false) }
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                        ) {
-                            Icon(Icons.Rounded.ViewList, contentDescription = stringResource(R.string.list_view))
-                        }
-                        SegmentedButton(
-                            selected = isGridView,
-                            onClick = {
-                                isGridViewState.value = true
-                                viewPrefs.edit { putBoolean("is_grid_view", true) }
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                        ) {
-                            Icon(Icons.Rounded.GridView, contentDescription = stringResource(R.string.grid_view))
+                val section by sectionState
+                // Synced tabs belong to the one profile the account is linked to.
+                val boundSyncProfile by com.prirai.android.nira.browser.sync.FxaSyncManager
+                    .getInstance(requireContext()).syncProfileId.collectAsState()
+                val showSynced = (viewModel.currentProfileId.collectAsState().value ?: "default") == boundSyncProfile
+                if (!browsingModeManager.mode.isPrivate) {
+                    SingleChoiceSegmentedButtonRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    ) {
+                        val entries = listOfNotNull(
+                            com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS to R.string.tab_sheet_tabs,
+                            com.prirai.android.nira.browser.tabs.compose.TabSheetSection.RECENTLY_CLOSED to R.string.tab_sheet_recently_closed,
+                            (com.prirai.android.nira.browser.tabs.compose.TabSheetSection.SYNCED to R.string.tab_sheet_synced)
+                                .takeIf { showSynced },
+                        )
+                        entries.forEachIndexed { i, (value, label) ->
+                            SegmentedButton(
+                                selected = section == value,
+                                onClick = { sectionState.value = value },
+                                shape = SegmentedButtonDefaults.itemShape(index = i, count = entries.size),
+                            ) { Text(stringResource(label)) }
                         }
                     }
-                    }
+                } else if (section != com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS) {
+                    sectionState.value = com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS
+                }
+                if (!showSynced && section == com.prirai.android.nira.browser.tabs.compose.TabSheetSection.SYNCED) {
+                    sectionState.value = com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS
                 }
 
                 // Wrapper Box to hold tabs and menu overlay
                 Box(
                     modifier = Modifier.weight(1f)
                 ) {
+                    if (section == com.prirai.android.nira.browser.tabs.compose.TabSheetSection.RECENTLY_CLOSED) {
+                        com.prirai.android.nira.browser.tabs.compose.RecentlyClosedSheet(
+                            profileId = browsingModeManager.currentProfile.id,
+                            isPrivate = false,
+                            onRestored = { dismiss() },
+                        )
+                    } else if (section == com.prirai.android.nira.browser.tabs.compose.TabSheetSection.SYNCED) {
+                        com.prirai.android.nira.browser.tabs.compose.SyncedTabsSheet(onOpen = { url ->
+                            requireContext().components.tabsUseCases.addTab(
+                                url = url,
+                                selectTab = true,
+                                contextId = com.prirai.android.nira.browser.profile.BrowserProfile
+                                    .contextIdFor(browsingModeManager.currentProfile.id),
+                            )
+                            dismiss()
+                        })
+                    } else {
                     // Keyed on the profile so a switch swaps the list outright instead
                     // of animating one profile's rows into another's.
                     val listProfileId by viewModel.currentProfileId.collectAsState()
                     androidx.compose.runtime.key(listProfileId) {
-                    // Choose view based on grid mode
-                    if (isGridView) {
-                        TabSheetGridView(
-                            viewModel = viewModel,
-                            orderManager = composeOrderManager!!,
-                            onTabClick = ::handleTabClickCompose,
-                            onTabClose = ::handleTabCloseCompose,
-                            onTabLongPress = ::handleTabLongPressCompose,
-                            onGroupClick = { groupId ->
-                                viewModel.toggleGroupExpanded(groupId)
-                            },
-                            onGroupOptionsClick = { groupId ->
-                                // Show group options menu - could be enhanced
-                            }
-                        )
-                    } else {
                         TabSheetListView(
                             viewModel = viewModel,
                             orderManager = composeOrderManager!!,
@@ -773,70 +745,6 @@ class TabsBottomSheetFragment : DialogFragment() {
                     )
                 }
             }
-        }
-    }
-
-    @Composable
-    private fun CollectionDialogs() {
-        val context = requireContext()
-        val controller = remember { TabCollectionsController(context) }
-        val collections by controller.collections.collectAsState(initial = emptyList())
-        val showSave by showSaveCollectionState
-        val showList by showCollectionsState
-
-        fun currentTabs(): List<TabSessionState> {
-            val contextId = com.prirai.android.nira.browser.profile.BrowserProfile
-                .contextIdFor(browsingModeManager.currentProfile.id)
-            return controller.savable(context.components.store.state.tabs.filter { it.contextId == contextId })
-        }
-
-        fun toast(resId: Int) = android.widget.Toast.makeText(context, resId, android.widget.Toast.LENGTH_SHORT).show()
-
-        if (showSave) {
-            val tabs = remember { currentTabs() }
-            if (tabs.isEmpty()) {
-                LaunchedEffect(Unit) {
-                    toast(R.string.collection_nothing_to_save)
-                    showSaveCollectionState.value = false
-                }
-            } else {
-                SaveToCollectionDialog(
-                    tabCount = tabs.size,
-                    collections = collections,
-                    onCreate = { name ->
-                        lifecycleScope.launch { controller.create(name, tabs) }
-                        showSaveCollectionState.value = false
-                        toast(R.string.collection_saved)
-                    },
-                    onAddTo = { collection ->
-                        lifecycleScope.launch { controller.addTo(collection, tabs) }
-                        showSaveCollectionState.value = false
-                        toast(R.string.collection_saved)
-                    },
-                    onDismiss = { showSaveCollectionState.value = false },
-                )
-            }
-        }
-
-        if (showList) {
-            val profileId = browsingModeManager.currentProfile.id
-            CollectionsDialog(
-                collections = collections,
-                onRestoreAll = { collection ->
-                    lifecycleScope.launch { controller.restore(collection.tabs, profileId) }
-                    showCollectionsState.value = false
-                    toast(R.string.collection_restored)
-                },
-                onRestoreTab = { tab ->
-                    lifecycleScope.launch { controller.restore(listOf(tab), profileId) }
-                    showCollectionsState.value = false
-                    toast(R.string.collection_restored)
-                },
-                onRemoveTab = { collection, tab -> lifecycleScope.launch { controller.removeTab(collection, tab) } },
-                onRename = { collection, name -> lifecycleScope.launch { controller.rename(collection, name) } },
-                onDelete = { collection -> lifecycleScope.launch { controller.delete(collection) } },
-                onDismiss = { showCollectionsState.value = false },
-            )
         }
     }
 
