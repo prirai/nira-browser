@@ -119,6 +119,12 @@
         />
 
     <activity
+            android:name=".game.Game2048Activity"
+            android:label="@string/play_2048"
+            android:theme="@style/AppThemeAddons"
+        />
+
+    <activity
             android:name=".addons.AddonDetailsActivity"
             android:label="@string/mozac_feature_addons_addons"
             android:theme="@style/AppThemeAddonWindow"

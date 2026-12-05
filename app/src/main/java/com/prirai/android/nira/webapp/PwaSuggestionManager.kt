@@ -237,9 +237,28 @@ class PwaSuggestionManager(private val context: Context) {
         val seenHosts = base.map { hostOf(it.url) }.toMutableSet()
         // The same app can live on different hosts (maps.google.com vs google.com/maps), so match names too.
         val seenNames = base.map { nameKey(it.name) }.toMutableSet()
-        return base + hermit.filter {
+        val merged = base + hermit.filter {
             seen.add(normalize(it.url)) && seenHosts.add(hostOf(it.url)) && seenNames.add(nameKey(it.name))
         }
+        return merged + directory().filter {
+            seen.add(normalize(it.url)) && seenHosts.add(hostOf(it.url)) && seenNames.add(nameKey(it.name))
+        }
+    }
+
+    /** pwa.directory apps already verified installable by Nira's importer, with categories. */
+    private fun directory(): List<PwaSuggestion> = try {
+        val arr = JSONArray(context.assets.open("pwa_directory.json").bufferedReader().use { it.readText() })
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            PwaSuggestion(
+                url = o.getString("url"),
+                name = o.getString("name"),
+                description = "",
+                category = o.optString("category").ifEmpty { CATEGORY_OTHER }
+            )
+        }
+    } catch (_: Exception) {
+        emptyList()
     }
 
     private fun nameKey(name: String) = name.lowercase().filter { it.isLetterOrDigit() }

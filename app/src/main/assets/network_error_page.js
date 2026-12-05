@@ -13,21 +13,6 @@
     });
 
     $('tryAgain').addEventListener('click', function () { window.location.reload(); });
-
-    var openGame = function () {
-        $('gameCard').hidden = false;
-        $('playBtn').hidden = true;
-        $('gameCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
-    $('playBtn').addEventListener('click', openGame);
-
-    // Opened on purpose from the browser menu: no error, just the game.
-    if (params.get('play') === '1') {
-        document.title = '2048';
-        $('title').textContent = '2048';
-        $('description').hidden = true;
-        $('tryAgain').hidden = true;
-        $('playBtn').hidden = true;
-        openGame();
-    }
+    // The interceptor catches this address and opens the native game.
+    $('playBtn').addEventListener('click', function () { window.location.href = 'http://2048.nira.invalid/'; });
 })();

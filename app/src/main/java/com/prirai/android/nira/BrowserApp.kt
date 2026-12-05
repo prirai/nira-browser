@@ -189,6 +189,18 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             initializeWebExtensions()
         }
         
+        applicationScope.launch(Dispatchers.Main) {
+            try {
+                com.prirai.android.nira.ai.PageTextBridge.install(components.engine)
+            } catch (e: Exception) {
+                android.util.Log.w("NiraAi", "page-text bridge setup failed", e)
+            }
+        }
+
+        applicationScope.launch(Dispatchers.IO) {
+            runCatching { com.prirai.android.nira.feeds.FeedWorker.sync(this@BrowserApp) }
+        }
+
         // Install the FxA WebChannel extension for OOB redirect handling
         applicationScope.launch(Dispatchers.Main) {
             try {

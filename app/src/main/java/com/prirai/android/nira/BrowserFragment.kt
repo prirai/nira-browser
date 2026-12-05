@@ -831,6 +831,28 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                         mozilla.components.ui.icons.R.drawable.mozac_ic_download_24
                     ) { DownloadsDialogFragment.show(parentFragmentManager) },
                     com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
+                        getString(R.string.ai_assistant),
+                        R.drawable.ic_ai_sparkle
+                    ) {
+                        com.prirai.android.nira.ui.components.NiraWindowDialogFragment.showOnce(
+                            parentFragmentManager, "ai_assistant",
+                        ) { com.prirai.android.nira.ai.AiAssistantDialogFragment() }
+                    },
+                    com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
+                        getString(R.string.feeds),
+                        R.drawable.ic_rss
+                    ) {
+                        com.prirai.android.nira.ui.components.NiraWindowDialogFragment.showOnce(
+                            parentFragmentManager, "feeds",
+                        ) { com.prirai.android.nira.feeds.FeedsDialogFragment() }
+                    },
+                    com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
+                        getString(R.string.play_2048),
+                        R.drawable.ic_game_2048
+                    ) {
+                        startActivity(android.content.Intent(requireContext(), com.prirai.android.nira.game.Game2048Activity::class.java))
+                    },
+                    com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
                         title = getString(R.string.mozac_feature_findindpage_input),
                         iconRes = R.drawable.mozac_ic_search_24,
                         onClick = {
@@ -886,9 +908,9 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                         }
                     )
         )
-        // A 3x3 block plus a separate 3x1 row keeps the quick actions visually grouped.
-        menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.GridRow(gridCells.take(9)))
-        gridCells.drop(9).takeIf { it.isNotEmpty() }?.let { menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.GridRow(it)) }
+        // A 3x4 block plus a separate 3x1 row keeps the quick actions visually grouped.
+        menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.GridRow(gridCells.take(12)))
+        gridCells.drop(12).takeIf { it.isNotEmpty() }?.let { menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.GridRow(it)) }
 
         menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Divider)
 
@@ -916,23 +938,6 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                 iconRes = mozilla.components.ui.icons.R.drawable.mozac_ic_private_mode_24,
                 onClick = {
                     browserInteractor.onBrowserToolbarMenuItemTapped(ToolbarMenu.Item.NewPrivateTab)
-                }
-            )
-        )
-
-        menuItems.add(
-            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
-                id = "play_2048",
-                title = getString(R.string.play_2048),
-                iconRes = R.drawable.ic_game_2048,
-                onClick = {
-                    val url = com.prirai.android.nira.request.AppRequestInterceptor.GAME_URL
-                    requireContext().components.tabsUseCases.addTab.invoke(
-                        url,
-                        selectTab = true,
-                        private = selectedTab?.content?.private ?: false,
-                        contextId = selectedTab?.contextId,
-                    )
                 }
             )
         )
