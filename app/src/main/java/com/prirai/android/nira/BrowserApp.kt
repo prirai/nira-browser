@@ -129,6 +129,7 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
         // lazy on Main"; keeping warmUp() for its documented pre-warm
         // benefit.
         components.engine.warmUp()
+        com.prirai.android.nira.push.PushService.sync(this)
 
         // Theme + DynamicColors are applied in BrowserActivity.onCreate before
         // super.onCreate - the Application-level pass was redundant work

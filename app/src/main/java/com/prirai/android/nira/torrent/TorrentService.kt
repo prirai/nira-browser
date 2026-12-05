@@ -68,6 +68,7 @@ object TorrentNotifications {
     const val ACTION_NO_SEED = "com.prirai.android.nira.torrent.NO_SEED"
     const val ACTION_PAUSE = "com.prirai.android.nira.torrent.PAUSE"
     const val ACTION_RESUME = "com.prirai.android.nira.torrent.RESUME"
+    const val ACTION_SHUTDOWN = "com.prirai.android.nira.torrent.SHUTDOWN"
     const val EXTRA_HASH = "hash"
 
     fun ensureChannels(context: Context) {
@@ -147,6 +148,7 @@ object TorrentNotifications {
                 .setContentText("↓ ${TorrentFormat.rate(context, down)}  ↑ ${TorrentFormat.rate(context, up)}")
                 .setProgress(100, if (wanted > 0) (done * 100 / wanted).toInt() else 0, wanted == 0L)
         }
+        builder.addAction(0, context.getString(R.string.torrent_shutdown), action(context, ACTION_SHUTDOWN, ""))
         return builder.build()
     }
 
@@ -165,6 +167,10 @@ class TorrentActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val hash = intent.getStringExtra(TorrentNotifications.EXTRA_HASH) ?: return
         val engine = TorrentEngine.getInstance(context)
+        if (intent.action == TorrentNotifications.ACTION_SHUTDOWN) {
+            engine.pauseAll()
+            return
+        }
         when (intent.action) {
             TorrentNotifications.ACTION_SEED -> engine.startSeeding(hash)
             TorrentNotifications.ACTION_NO_SEED -> engine.stopSeeding(hash)

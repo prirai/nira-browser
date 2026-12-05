@@ -301,6 +301,11 @@ class TorrentEngine private constructor(context: Context) {
         persist()
     }
 
+    /** Pauses every running torrent; the foreground service stops once nothing is active. */
+    fun pauseAll() {
+        handles.keys.toList().forEach { pause(it) }
+    }
+
     fun resume(hash: String) {
         val handle = handles[hash] ?: return
         handle.setFlags(TorrentFlags.AUTO_MANAGED)

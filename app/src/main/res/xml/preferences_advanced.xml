@@ -26,6 +26,13 @@
     <PreferenceCategory android:title="Downloads">
         
         <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="@string/key_push_service"
+            app:title="@string/push_service"
+            app:summary="@string/push_service_summary"
+            app:singleLineTitle="false"
+            app:defaultValue="false" />
+
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
             app:key="@string/key_prompt_external_downloader"
             app:title="@string/prompt_external_downloader"
             app:singleLineTitle="false"

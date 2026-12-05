@@ -1146,4 +1146,13 @@
     <string name="sync_profile_title">Profile to sync</string>
     <string name="sync_profile_summary_unlinked">Your account will be linked to “%1$s”. Synced tabs and the Synced section appear only in that profile. Can\'t be changed after signing in.</string>
     <string name="sync_profile_summary_linked">Linked to “%1$s”. Sign out to link a different profile.</string>
+    <string name="key_push_service" translatable="false">push_service</string>
+    <string name="push_service">Keep web notifications running</string>
+    <string name="push_service_summary">Runs a background service with a persistent notification so websites can notify you while the browser is closed</string>
+    <string name="torrent_shutdown">Shut down</string>
+    <string name="onboarding_storage_title">Background notifications</string>
+    <string name="onboarding_storage_subtitle">Choose whether sites can notify you while Nira is closed. You can change these later in Settings.</string>
+    <string name="revisit_onboarding">Revisit onboarding</string>
+    <string name="revisit_onboarding_summary">Walk through the setup pages again</string>
+    <string name="key_revisit_onboarding" translatable="false">revisit_onboarding</string>
 </resources>

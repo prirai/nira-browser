@@ -180,6 +180,7 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
     var allowScreenshotsInPrivate by booleanPreference(ALLOW_SCREENSHOTS_IN_PRIVATE, false)
     var resistFingerprinting by booleanPreference(RESIST_FINGERPRINTING, false)
     var promptExternalDownloader by booleanPreference(PROMPT_EXTERNAL_DOWNLOADER, false)
+    var pushServiceEnabled by booleanPreference("push_service_enabled", false)
     var addonSort by intPreference(ADDON_SORT, AddonSortType.RATING.ordinal)
     var showUrlProtocol by booleanPreference(SHOW_URL_PROTOCOL, false)
     var searchSuggestionsEnabled by booleanPreference(SEARCH_SUGGESTIONS, true)

@@ -21,6 +21,13 @@
         </Preference>
 
         <Preference
+            android:key="@string/key_revisit_onboarding"
+            android:title="@string/revisit_onboarding"
+            android:summary="@string/revisit_onboarding_summary"
+            app:icon="@drawable/ic_baseline_info"
+        />
+
+        <Preference
             android:key="pref_version"
             android:title="@string/version"
         />

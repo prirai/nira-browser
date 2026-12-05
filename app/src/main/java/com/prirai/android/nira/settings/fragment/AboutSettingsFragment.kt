@@ -29,6 +29,16 @@ class AboutSettingsFragment : BaseSettingsFragment() {
             requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
 
         clickablePreference(
+            preference = getString(R.string.key_revisit_onboarding),
+            onClick = {
+                startActivity(
+                    android.content.Intent(requireContext(), com.prirai.android.nira.onboarding.OnboardingActivity::class.java)
+                        .putExtra(com.prirai.android.nira.onboarding.OnboardingActivity.EXTRA_REVISIT, true)
+                )
+            }
+        )
+
+        clickablePreference(
             preference = "pref_version",
             summary = "${packageInfo.versionName} (${PackageInfoCompat.getLongVersionCode(packageInfo)})",
             onClick = { }

@@ -367,6 +367,12 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
             android.util.Log.w(TAG, "stopService(MediaSessionService) failed", t)
         }
 
+        if (com.prirai.android.nira.preferences.UserPreferences(this).pushServiceEnabled ||
+            com.prirai.android.nira.torrent.TorrentEngine.getInstance(this).items.value.any { it.isActive }
+        ) {
+            android.util.Log.i(TAG, "Task removed; keeping process alive for background service")
+            return
+        }
         android.util.Log.i(TAG, "Task removed; killing process to force Gecko child-service teardown")
         android.os.Process.killProcess(android.os.Process.myPid())
     }
