@@ -221,18 +221,9 @@ class DefaultToolbarIntegration(
         )
 
         // Initial background - will be updated by security observer
-        if (isPrivate) {
-            toolbar.display.setUrlBackground(
-                AppCompatResources.getDrawable(
-                    context,
-                    R.drawable.toolbar_background_private
-                )
-            )
-        } else {
-            toolbar.display.setUrlBackground(
-                com.prirai.android.nira.ui.theme.ProfileTheme.urlPillDrawable(context)
-            )
-        }
+        toolbar.display.setUrlBackground(
+            com.prirai.android.nira.ui.theme.ProfileTheme.urlPillDrawable(context)
+        )
 
         // Tab counter is not added to the address bar (it's shown in the contextual toolbar instead)
     }

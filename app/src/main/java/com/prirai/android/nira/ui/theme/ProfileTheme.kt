@@ -47,13 +47,26 @@ object ProfileTheme {
 
     /** Rounded URL-pill fill for the address bar, tinted for the active profile. */
     fun urlPillDrawable(context: Context): android.graphics.drawable.Drawable {
-        val base = com.prirai.android.nira.theme.ColorConstants.getColorFromAttr(
+        val high = com.prirai.android.nira.theme.ColorConstants.getColorFromAttr(
             context,
-            com.google.android.material.R.attr.colorSurfaceContainerHigh,
+            com.google.android.material.R.attr.colorSurfaceContainerHighest,
             android.graphics.Color.GRAY
         )
+        val dark = ColorUtils.calculateLuminance(
+            com.prirai.android.nira.theme.ThemeManager.getToolbarBackgroundColor(context, true, 3f)
+        ) < 0.5
+        // Lighter than the toolbar behind it so the field stands apart.
+        val base = if (dark) {
+            ColorUtils.blendARGB(high, android.graphics.Color.WHITE, 0.10f)
+        } else {
+            com.prirai.android.nira.theme.ColorConstants.getColorFromAttr(
+                context,
+                com.google.android.material.R.attr.colorSurfaceContainerLowest,
+                android.graphics.Color.WHITE
+            )
+        }
         return android.graphics.drawable.GradientDrawable().apply {
-            setColor(tintedForActive(context, base, 0.22f))
+            setColor(tintedForActive(context, base, 0.12f))
             cornerRadius = 8f * context.resources.displayMetrics.density
         }
     }
