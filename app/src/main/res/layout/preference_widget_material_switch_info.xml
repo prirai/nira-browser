@@ -23,6 +23,7 @@
         android:layout_marginStart="12dp"
         android:padding="4dp"
         android:src="@drawable/mozac_ic_information_24"
+        android:tint="?attr/colorOnSurfaceVariant"
         android:contentDescription="@string/info_icon_description"
         android:background="?attr/selectableItemBackgroundBorderless" />
 </LinearLayout>

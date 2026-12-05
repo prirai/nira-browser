@@ -778,9 +778,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
             null
         }
 
-        menuItems.add(
-            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.GridRow(
-                listOfNotNull(
+        val gridCells = listOfNotNull(
                     com.prirai.android.nira.components.menu.Material3BrowserMenu.IconRowItem(
                         getString(R.string.action_history),
                         mozilla.components.ui.icons.R.drawable.mozac_ic_history_24
@@ -887,9 +885,10 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                             }
                         }
                     )
-                )
-            )
         )
+        // A 3x3 block plus a separate 3x1 row keeps the quick actions visually grouped.
+        menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.GridRow(gridCells.take(9)))
+        gridCells.drop(9).takeIf { it.isNotEmpty() }?.let { menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.GridRow(it)) }
 
         menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Divider)
 
@@ -908,6 +907,8 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
             )
         )
 
+        menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Divider)
+
         menuItems.add(
             com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
                 id = "new_private_tab",
@@ -915,6 +916,23 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                 iconRes = mozilla.components.ui.icons.R.drawable.mozac_ic_private_mode_24,
                 onClick = {
                     browserInteractor.onBrowserToolbarMenuItemTapped(ToolbarMenu.Item.NewPrivateTab)
+                }
+            )
+        )
+
+        menuItems.add(
+            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
+                id = "play_2048",
+                title = getString(R.string.play_2048),
+                iconRes = R.drawable.ic_game_2048,
+                onClick = {
+                    val url = com.prirai.android.nira.request.AppRequestInterceptor.GAME_URL
+                    requireContext().components.tabsUseCases.addTab.invoke(
+                        url,
+                        selectTab = true,
+                        private = selectedTab?.content?.private ?: false,
+                        contextId = selectedTab?.contextId,
+                    )
                 }
             )
         )

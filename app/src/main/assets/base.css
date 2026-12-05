@@ -1,24 +1,36 @@
+/* Material 3 Expressive tokens; nira_theme.js overrides them with the app's live palette. */
 :root {
-  --background-color: #ffffff;
-  --text-color: #000000;
-  --vert-space: 10px;
-  --bg-height: 32px;
-  --primary-button-color: #00d1b2;
-  --primary-button-text-color: #ffffff;
-  --secondary-button-color: #ebfffc;
-  --secondary-button-text-color: #00947e;
-  --header-color: #000000;
+  --bg: #fef7ff;
+  --fg: #1d1b20;
+  --fg-variant: #49454f;
+  --primary: #6750a4;
+  --on-primary: #ffffff;
+  --primary-container: #eaddff;
+  --on-primary-container: #21005d;
+  --secondary-container: #e8def8;
+  --on-secondary-container: #1d192b;
+  --tertiary-container: #ffd8e4;
+  --on-tertiary-container: #31111d;
+  --surface-high: #ece6f0;
+  --outline: #cac4d0;
+  --vert-space: 12px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background-color: #363636;
-    --text-color: #ffffff;
-    --primary-button-color: #00d1b2;
-    --primary-button-text-color: #ffffff;
-    --secondary-button-color: #ebfffc;
-    --secondary-button-text-color: #00947e;
-    --header-color: #fbfbfe;
+    --bg: #141218;
+    --fg: #e6e0e9;
+    --fg-variant: #cac4d0;
+    --primary: #d0bcff;
+    --on-primary: #381e72;
+    --primary-container: #4f378b;
+    --on-primary-container: #eaddff;
+    --secondary-container: #4a4458;
+    --on-secondary-container: #e8def8;
+    --tertiary-container: #633b48;
+    --on-tertiary-container: #ffd8e4;
+    --surface-high: #2b2930;
+    --outline: #49454f;
   }
 }
 
@@ -26,113 +38,100 @@ html,
 body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
-  background-color: var(--background-color);
-  color: var(--text-color);
-  background-size: 64px var(--bg-height);
-  background-repeat: repeat-x;
-  padding: 0 40px;
-  font-size: 14px;
-  font-family: sharp-sans, sans-serif;
+  background-color: var(--bg);
+  color: var(--fg);
+  padding: 0 20px;
+  font-size: 16px;
+  font-family: system-ui, -apple-system, 'Roboto', sans-serif;
   -moz-text-size-adjust: none;
 }
 
+#container {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 40px 0 32px;
+}
+
+h1 {
+  margin: 20px 0 8px;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 36px;
+  letter-spacing: -0.2px;
+}
+
+p,
+#description,
+#desc {
+  line-height: 24px;
+  color: var(--fg-variant);
+  margin: var(--vert-space) 0;
+}
+
 ul {
-  padding: 0 1em;
+  padding: 0 0 0 1.2em;
   margin: 0;
   list-style-type: disc;
 }
 
-#errorShortDesc,
 li:not(:last-of-type) {
-  margin: var(--vert-space) 0;
-}
-
-h1 {
-  margin: 0;
-  padding: 0;
-  margin: var(--vert-space) 0;
-  font-weight: bold;
-  font-size: 20px;
-  line-height: 24px;
-}
-
-p {
-  line-height: 20px;
-  margin: var(--vert-space) 0;
+  margin: 8px 0;
 }
 
 button {
   display: block;
-  height: 36px;
-  box-sizing: content-box;
+  box-sizing: border-box;
   width: 100%;
+  min-height: 56px;
   border: 0;
-  padding: 6px 0px;
+  border-radius: 28px;
+  padding: 0 24px;
+  margin: 12px 0 0;
   font-family: inherit;
-  background-color: transparent;
-  color: var(--primary-button-text-color);
-  font-size: 14px;
-  font-weight: bold;
-  margin: 0 auto;
+  font-size: 16px;
+  font-weight: 600;
   text-align: center;
-  position: relative;
+  background-color: var(--primary);
+  color: var(--on-primary);
+  transition: border-radius 200ms cubic-bezier(0.3, 0, 0, 1), transform 200ms cubic-bezier(0.3, 0, 0, 1);
 }
 
-button::after {
-  background-color: var(--primary-button-color);
-  content: '';
-  border-radius: 5px;
-  display: block;
-  position: absolute;
-  top: 6px;
-  left: 0px;
-  right: 0px;
-  bottom: 6px;
-  z-index: -1;
+button:active {
+  border-radius: 16px;
+  transform: scale(0.98);
+}
+
+.buttonSecondary {
+  background-color: var(--secondary-container);
+  color: var(--on-secondary-container);
 }
 
 hr {
   height: 1px;
   border: 0;
-  background: rgba(21, 20, 26, 0.12);
-  margin: 32px 0;
+  background: var(--outline);
+  margin: 28px 0;
 }
 
-.horizontalLine {
-  margin-left: -40px;
-  margin-right: -40px;
-}
-
-.buttonSecondary {
-  background-color: transparent;
-  color: var(--secondary-button-text-color);
-}
-
-.buttonSecondary::after {
-  background-color: var(--secondary-button-color);
-}
-
-#container {
-  max-width: 600px;
-  margin: 0 auto;
-  padding-top: 64px;
-  min-height: calc(100% - 64px);
-}
-
-@media (min-width: 600px) {
-  button,
-  .buttonSecondary {
-    margin: var(--vert-space) auto;
-    min-width: 400px;
-    width: auto;
-  }
-}
-
-#certDesc {
+#certDesc,
+#badCertTechnicalInfo {
   overflow: auto;
   white-space: pre-line;
+  background: var(--surface-high);
+  border-radius: 20px;
+  padding: 16px;
+  font-size: 14px;
+}
+
+#advancedPanelButtonContainer {
+  display: flex;
+  justify-content: center;
+}
+
+[hidden] {
+  display: none !important;
 }

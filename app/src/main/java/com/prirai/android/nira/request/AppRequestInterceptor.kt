@@ -13,6 +13,8 @@ import com.prirai.android.nira.preferences.UserPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.toArgb
+import com.prirai.android.nira.ui.theme.tintedForProfile
 import mozilla.components.browser.errorpages.ErrorPages
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.request.ErrorType
@@ -226,7 +228,37 @@ class AppRequestInterceptor(val context: Context) : RequestInterceptor {
             htmlResource = riskLevel.htmlRes
         )
 
-        return RequestInterceptor.ErrorResponse(errorPageUri)
+        val game = if (uri?.startsWith(GAME_URL) == true) "&play=1" else ""
+        return RequestInterceptor.ErrorResponse(errorPageUri + themeQuery() + game + (uri?.let { "&nu=${android.net.Uri.encode(it)}" } ?: ""))
+    }
+
+    /** The app's current Material 3 palette as query params, read by `nira_theme.js` on the error pages. */
+    private fun themeQuery(): String = try {
+        val dark = com.prirai.android.nira.theme.ThemeManager.isDarkMode(context)
+        val base = com.prirai.android.nira.ui.theme.niraBaseColorScheme(
+            context,
+            dark,
+            com.prirai.android.nira.theme.ThemeManager.isAmoledActive(context),
+            com.prirai.android.nira.theme.ThemeManager.shouldUseDynamicColors(context),
+        )
+        val manager = com.prirai.android.nira.browser.profile.ProfileManager.getInstance(context)
+        val profile = if (manager.isPrivateMode()) {
+            com.prirai.android.nira.ui.theme.ProfileTheme.PRIVATE
+        } else {
+            com.prirai.android.nira.ui.theme.ProfileTheme.themeProfile(manager)
+        }
+        val scheme = base.tintedForProfile(profile)
+        fun hex(c: androidx.compose.ui.graphics.Color) = "%06X".format(c.toArgb() and 0xFFFFFF)
+        "&nd=${if (dark) 1 else 0}" +
+            "&nbg=${hex(scheme.surface)}&nfg=${hex(scheme.onSurface)}&nfv=${hex(scheme.onSurfaceVariant)}" +
+            "&npr=${hex(scheme.primary)}&nop=${hex(scheme.onPrimary)}" +
+            "&npc=${hex(scheme.primaryContainer)}&nopc=${hex(scheme.onPrimaryContainer)}" +
+            "&nsc=${hex(scheme.secondaryContainer)}&nosc=${hex(scheme.onSecondaryContainer)}" +
+            "&ntc=${hex(scheme.tertiaryContainer)}&notc=${hex(scheme.onTertiaryContainer)}" +
+            "&nsh=${hex(scheme.surfaceContainerHigh)}&nol=${hex(scheme.outlineVariant)}"
+    } catch (t: Throwable) {
+        Log.w("AppRequestInterceptor", "error page theme unavailable", t)
+        ""
     }
     
     private fun openInBrowser(url: String, profileId: String) {
@@ -415,6 +447,8 @@ class AppRequestInterceptor(val context: Context) : RequestInterceptor {
     }
 
     companion object {
+        /** `.invalid` never resolves, so loading it lands on the themed error page in game mode. */
+        const val GAME_URL = "http://2048.nira.invalid/"
         internal const val NETWORK_ERROR_PAGE = "network_error_page.html"
         internal const val SSL_ERROR_PAGE = "ssl_error_page.html"
         internal const val MALWARE_ERROR_PAGE = "malware_error_page.html"

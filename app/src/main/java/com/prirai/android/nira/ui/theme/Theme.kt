@@ -60,17 +60,20 @@ private fun resolveNiraColorScheme(
     darkTheme: Boolean,
     amoledMode: Boolean,
     dynamicColor: Boolean
-) = when {
+) = niraBaseColorScheme(LocalContext.current, darkTheme, amoledMode, dynamicColor)
+
+/** Non-composable form of the base scheme, for surfaces outside Compose such as error pages. */
+fun niraBaseColorScheme(
+    context: Context,
+    darkTheme: Boolean,
+    amoledMode: Boolean,
+    dynamicColor: Boolean
+): ColorScheme = when {
     // Dynamic colors (Android 12+)
     dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-        val context = LocalContext.current
         if (darkTheme) {
             val baseDynamic = dynamicDarkColorScheme(context)
-            if (amoledMode) {
-                baseDynamic.withBlackSurfaces()
-            } else {
-                baseDynamic
-            }
+            if (amoledMode) baseDynamic.withBlackSurfaces() else baseDynamic
         } else {
             dynamicLightColorScheme(context)
         }

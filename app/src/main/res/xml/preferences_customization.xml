@@ -5,31 +5,31 @@
 
     <PreferenceCategory android:title="Appearance">
         
-        <Preference
+        <com.prirai.android.nira.settings.InfoPreference
             app:key="@string/key_app_theme_type"
             app:title="@string/theme"
-            app:summary="@string/theme_explain"
+            app:infoText="@string/theme_explain"
             app:icon="@drawable/mozac_ic_themes_24"
             app:singleLineTitle="false"/>
 
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
+        <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="dynamic_colors"
             app:title="Dynamic colors"
-            app:summary="Use colors from your wallpaper (Android 12+)"
+            app:infoText="@string/info_dynamic_colors"
             app:singleLineTitle="false"
             app:defaultValue="true" />
 
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
+        <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="amoled_mode"
             app:title="AMOLED mode"
-            app:summary="Pure black background for OLED displays (dark mode only)"
+            app:infoText="@string/info_amoled_mode"
             app:singleLineTitle="false"
             app:defaultValue="false" />
 
-        <Preference
+        <com.prirai.android.nira.settings.InfoPreference
             app:key="@string/key_web_theme_type"
             app:title="@string/web_theme"
-            app:summary="@string/web_theme_explain"
+            app:infoText="@string/web_theme_explain"
             app:singleLineTitle="false"/>
 
         <Preference
@@ -50,24 +50,24 @@
 
 
 
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
+        <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="@string/key_show_contextual_toolbar"
             app:title="@string/show_contextual_toolbar"
-            app:summary="@string/show_contextual_toolbar_desc"
+            app:infoText="@string/show_contextual_toolbar_desc"
             app:singleLineTitle="false"
             app:defaultValue="true" />
 
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
+        <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="@string/key_show_tab_group_bar"
             app:title="@string/show_tab_group_bar"
-            app:summary="@string/show_tab_group_bar_desc"
+            app:infoText="@string/show_tab_group_bar_desc"
             app:singleLineTitle="false"
             app:defaultValue="true" />
 
-        <Preference
+        <com.prirai.android.nira.settings.InfoPreference
             app:key="toolbar_icon_size"
             app:title="@string/toolbar_icon_size"
-            app:summary="@string/toolbar_icon_size_desc"
+            app:infoText="@string/toolbar_icon_size_desc"
             app:singleLineTitle="false" />
 
     </PreferenceCategory>
@@ -102,10 +102,10 @@
             app:singleLineTitle="false"
             app:defaultValue="true" />
 
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
+        <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="keep_wallpaper_dimmed"
             app:title="Dim homepage wallpaper"
-            app:summary="Apply semi-transparent overlay to homepage background"
+            app:infoText="@string/info_keep_wallpaper_dimmed"
             app:singleLineTitle="false"
             app:defaultValue="true" />
 
@@ -134,20 +134,20 @@
             app:singleLineTitle="false"
             app:defaultValue="100" />
 
-        <Preference
+        <com.prirai.android.nira.settings.InfoPreference
             app:key="interface_font_scale"
             app:title="@string/interface_font_scale"
-            app:summary="@string/interface_font_scale_desc"
+            app:infoText="@string/interface_font_scale_desc"
             app:singleLineTitle="false" />
 
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Gestures">
         
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
+        <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="@string/key_swipe_refresh"
             app:title="@string/swipe_to_refresh"
-            app:summary="@string/swipe_to_refresh_summary"
+            app:infoText="@string/swipe_to_refresh_summary"
             app:singleLineTitle="false"
             app:defaultValue="true" />
 
