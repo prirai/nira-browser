@@ -26,6 +26,26 @@ object AmoClient {
     /** Searches every Android-compatible extension on AMO. */
     suspend fun search(text: String): List<Addon> = query(text = text, sort = "relevance")
 
+    /** Fetches specific add-ons by GUID (skipping any that are unavailable). */
+    suspend fun byGuids(guids: List<String>): List<Addon> = withContext(Dispatchers.IO) {
+        val language = Locale.getDefault().toLanguageTag()
+        guids.mapNotNull { guid ->
+            runCatching {
+                val url = "https://addons.mozilla.org/api/v4/addons/addon/${URLEncoder.encode(guid, "UTF-8")}/" +
+                    "?app=android&lang=${URLEncoder.encode(language, "UTF-8")}"
+                val connection = URL(url).openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = 10_000
+                    connection.readTimeout = 15_000
+                    if (connection.responseCode != HttpURLConnection.HTTP_OK) return@runCatching null
+                    JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).toAddon(language)
+                } finally {
+                    connection.disconnect()
+                }
+            }.getOrNull()
+        }
+    }
+
     private suspend fun query(
         text: String? = null,
         promotedRecommended: Boolean = false,

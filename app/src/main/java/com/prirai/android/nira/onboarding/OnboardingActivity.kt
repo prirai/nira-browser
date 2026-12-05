@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.LightMode
@@ -63,6 +64,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import com.prirai.android.nira.ext.components
+import mozilla.components.feature.addons.ui.translateName
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -101,6 +105,20 @@ class OnboardingActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdgeMode()
         userPreferences = UserPreferences(this)
+        val promptFeature = com.prirai.android.nira.addons.WebExtensionPromptFeature(
+            store = components.store,
+            provideAddons = { components.addonManager.getAddons() },
+            context = this,
+            view = window.decorView,
+            fragmentManager = supportFragmentManager,
+            onLinkClicked = { url, _ ->
+                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+            },
+        )
+        lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onStart(owner: androidx.lifecycle.LifecycleOwner) = promptFeature.start()
+            override fun onStop(owner: androidx.lifecycle.LifecycleOwner) = promptFeature.stop()
+        })
         setContent {
             NiraTheme {
                 OnboardingScreen(
@@ -139,7 +157,7 @@ fun OnboardingScreen(
     // kdocs) so there is nothing meaningful to show. Pager length flexes
     // to accommodate.
     val includeUpdatesPage = !com.prirai.android.nira.BuildConfig.DEBUG
-    val pageCount = if (includeUpdatesPage) 10 else 9
+    val pageCount = if (includeUpdatesPage) 11 else 10
     val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
 
@@ -242,7 +260,8 @@ fun OnboardingScreen(
                     }
                 )
                 7 -> StoragePage(userPreferences)
-                8 -> if (includeUpdatesPage) {
+                8 -> ExtensionsPage()
+                9 -> if (includeUpdatesPage) {
                     UpdatesPage(
                         updateChecksEnabled = updateChecksEnabled,
                         onUpdateChecksChanged = { enabled ->
@@ -257,7 +276,7 @@ fun OnboardingScreen(
                         trackingProtection = trackingProtection,
                     )
                 }
-                9 -> GetStartedPage(
+                10 -> GetStartedPage(
                     appThemeChoice = appThemeChoice,
                     searchEngineIndex = searchEngineChoice,
                     trackingProtection = trackingProtection
@@ -921,6 +940,88 @@ private fun StoragePage(userPreferences: UserPreferences) {
                     })
                 }
             )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+// ─── Recommended extensions ─────────────────────────────────────────────────
+
+private val RECOMMENDED_EXTENSION_IDS = listOf(
+    "uBlock0@raymondhill.net",
+    "sponsorBlocker@ajay.app",
+    "jid1-BoFifL9Vbdl2zQ@jetpack",
+)
+
+@Composable
+private fun ExtensionsPage() {
+    val context = LocalContext.current
+    val manager = remember { context.components.addonManager }
+    var addons by remember { mutableStateOf<List<mozilla.components.feature.addons.Addon>?>(null) }
+    var installed by remember { mutableStateOf(setOf<String>()) }
+    var installing by remember { mutableStateOf(setOf<String>()) }
+
+    LaunchedEffect(Unit) {
+        addons = com.prirai.android.nira.addons.AmoClient.byGuids(RECOMMENDED_EXTENSION_IDS)
+        installed = runCatching { manager.getAddons() }.getOrDefault(emptyList())
+            .filter { it.isInstalled() }.map { it.id }.toSet()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(32.dp))
+        OnboardingPageHeader(
+            icon = Icons.Rounded.Extension,
+            title = stringResource(R.string.onboarding_extensions_title),
+            subtitle = stringResource(R.string.onboarding_extensions_subtitle)
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        val list = addons
+        if (list == null) {
+            androidx.compose.material3.CircularProgressIndicator()
+        } else if (list.isEmpty()) {
+            Text(
+                stringResource(R.string.onboarding_extensions_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            OnboardingOptionGroup {
+                list.forEach { addon ->
+                    val isInstalled = addon.id in installed
+                    val isInstalling = addon.id in installing
+                    OnboardingOptionItem(
+                        icon = { com.prirai.android.nira.addons.AddonIcon(addon = addon, size = 36.dp) },
+                        title = addon.translateName(context),
+                        highlightIcon = false,
+                        onClick = {},
+                        trailing = {
+                            when {
+                                isInstalled -> Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                                isInstalling -> androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                                else -> FilledTonalButton(onClick = {
+                                    installing = installing + addon.id
+                                    manager.installAddon(
+                                        url = addon.downloadUrl,
+                                        installationMethod = mozilla.components.concept.engine.webextension.InstallationMethod.MANAGER,
+                                        onSuccess = {
+                                            installing = installing - addon.id
+                                            installed = installed + addon.id
+                                            com.prirai.android.nira.addons.ExtensionsBottomSheetFragment.clearCache()
+                                        },
+                                        onError = { _ -> installing = installing - addon.id },
+                                    )
+                                }) { Text(stringResource(R.string.onboarding_extensions_install)) }
+                            }
+                        }
+                    )
+                }
+            }
         }
         Spacer(modifier = Modifier.height(24.dp))
     }

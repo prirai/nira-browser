@@ -101,6 +101,7 @@ import com.prirai.android.nira.ui.components.NiraAlertDialog
 import com.prirai.android.nira.ui.components.NiraSelectionBar
 import com.prirai.android.nira.ui.components.NiraCardRow
 import com.prirai.android.nira.ui.components.NiraEmptyState
+import com.prirai.android.nira.ui.components.NiraSearchField
 import com.prirai.android.nira.ui.components.animateNiraGridItem
 import com.prirai.android.nira.ui.components.animateNiraListItem
 import com.prirai.android.nira.ui.components.pressScale
@@ -741,11 +742,26 @@ private fun DiscoverPane(
     val categories = suggestions.groupingBy { it.category }.eachCount()
         .entries.sortedWith(compareBy({ it.key == PwaSuggestionManager.CATEGORY_OTHER }, { it.key }))
     val activeCategory = category?.takeIf { c -> categories.any { it.key == c } }
-    val shown = suggestions
-        .filter { activeCategory == null || it.category == activeCategory }
-        .sortedBy { it.name.lowercase() }
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = remember(suggestions, activeCategory, query) {
+        val inCategory = suggestions.filter { activeCategory == null || it.category == activeCategory }
+        if (query.isBlank()) {
+            inCategory.sortedBy { it.name.lowercase() }
+        } else {
+            inCategory.mapNotNull { pwa -> fuzzyScore(pwa, query)?.let { pwa to it } }
+                .sortedWith(compareBy({ it.second }, { it.first.name.lowercase() }))
+                .map { it.first }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        NiraSearchField(
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = stringResource(R.string.webapps_search_hint),
+            onClear = { query = "" },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        )
         androidx.compose.foundation.lazy.LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -801,6 +817,55 @@ private fun DiscoverPane(
             }
         }
     }
+}
+
+private fun foldForSearch(text: String): String =
+    java.text.Normalizer.normalize(text.lowercase(), java.text.Normalizer.Form.NFD)
+        .filter { it.isLetterOrDigit() }
+
+private fun isSubsequence(needle: String, haystack: String): Boolean {
+    var i = 0
+    for (c in haystack) if (i < needle.length && needle[i] == c) i++
+    return i == needle.length
+}
+
+private fun editDistanceAtMost(a: String, b: String, max: Int): Boolean {
+    if (kotlin.math.abs(a.length - b.length) > max) return false
+    var prev = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        val cur = IntArray(b.length + 1)
+        cur[0] = i
+        for (j in 1..b.length) {
+            cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+        }
+        prev = cur
+    }
+    return prev[b.length] <= max
+}
+
+/**
+ * Case- and accent-insensitive fuzzy match over name, host and category; every query word must hit.
+ * Lower is better: prefix 0, substring 1, typo 2, subsequence 3 (summed per word). Null means no match.
+ */
+private fun fuzzyScore(pwa: PwaSuggestionManager.PwaSuggestion, query: String): Int? {
+    val words = query.lowercase().split(Regex("\\s+")).map { foldForSearch(it) }.filter { it.isNotEmpty() }
+    if (words.isEmpty()) return 0
+    val name = foldForSearch(pwa.name)
+    val nameWords = pwa.name.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).map { foldForSearch(it) }.filter { it.isNotEmpty() }
+    val host = foldForSearch(pwa.url.substringAfter("://").substringBefore('/').removePrefix("www."))
+    val other = foldForSearch(pwa.category + " " + pwa.description)
+    var total = 0
+    for (w in words) {
+        total += when {
+            name.startsWith(w) || nameWords.any { it.startsWith(w) } -> 0
+            name.contains(w) || host.contains(w) -> 1
+            other.contains(w) -> 1
+            w.length >= 4 && nameWords.any { editDistanceAtMost(w, it.take(w.length + 1), if (w.length >= 7) 2 else 1) } -> 2
+            w.length >= 3 && (isSubsequence(w, name) || isSubsequence(w, host)) -> 3
+            else -> return null
+        }
+    }
+    return total
 }
 
 /**

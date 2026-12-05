@@ -66,6 +66,14 @@ class AppRequestInterceptor(val context: Context) : RequestInterceptor {
             isRedirect, isDirectNavigation, isSubframeRequest
         )?.let { return it }
 
+        if (uri.startsWith(GAME_URL)) {
+            context.startActivity(
+                android.content.Intent(context, com.prirai.android.nira.game.Game2048Activity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            return InterceptionResponse.Deny
+        }
+
         if (uri.startsWith("magnet:", ignoreCase = true)) {
             com.prirai.android.nira.torrent.TorrentAddActivity.launch(context, uri)
             return InterceptionResponse.Deny
@@ -228,12 +236,11 @@ class AppRequestInterceptor(val context: Context) : RequestInterceptor {
             htmlResource = riskLevel.htmlRes
         )
 
-        val game = if (uri?.startsWith(GAME_URL) == true) "&play=1" else ""
-        return RequestInterceptor.ErrorResponse(errorPageUri + themeQuery() + game + (uri?.let { "&nu=${android.net.Uri.encode(it)}" } ?: ""))
+        return RequestInterceptor.ErrorResponse(errorPageUri + themeQuery() + (uri?.let { "&nu=${android.net.Uri.encode(it)}" } ?: ""))
     }
 
     /** The app's current Material 3 palette as query params, read by `nira_theme.js` on the error pages. */
-    private fun themeQuery(): String = try {
+    fun themeQuery(): String = try {
         val dark = com.prirai.android.nira.theme.ThemeManager.isDarkMode(context)
         val base = com.prirai.android.nira.ui.theme.niraBaseColorScheme(
             context,
@@ -447,7 +454,7 @@ class AppRequestInterceptor(val context: Context) : RequestInterceptor {
     }
 
     companion object {
-        /** `.invalid` never resolves, so loading it lands on the themed error page in game mode. */
+        /** Linked from the error page; never loaded, the interceptor opens the native game instead. */
         const val GAME_URL = "http://2048.nira.invalid/"
         internal const val NETWORK_ERROR_PAGE = "network_error_page.html"
         internal const val SSL_ERROR_PAGE = "ssl_error_page.html"
