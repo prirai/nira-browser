@@ -25,10 +25,10 @@
 
     <PreferenceCategory android:title="Downloads">
         
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
+        <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="@string/key_push_service"
             app:title="@string/push_service"
-            app:summary="@string/push_service_summary"
+            app:infoText="@string/push_service_summary"
             app:singleLineTitle="false"
             app:defaultValue="false" />
 

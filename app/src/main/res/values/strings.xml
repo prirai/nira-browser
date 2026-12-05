@@ -389,6 +389,7 @@
   <string name="reload">Reload</string>
   <string name="settings">Settings</string>
   <string name="new_tab">New tab</string>
+  <string name="play_2048">Play 2048</string>
   <string name="new_private_tab">New private tab</string>
 <string name="desktop_mode">Desktop site</string>
   <string name="desktop_mode_default">Request desktop site by default</string>
@@ -1155,4 +1156,14 @@
     <string name="revisit_onboarding">Revisit onboarding</string>
     <string name="revisit_onboarding_summary">Walk through the setup pages again</string>
     <string name="key_revisit_onboarding" translatable="false">revisit_onboarding</string>
+    <string name="info_dynamic_colors">Use colors from your wallpaper (Android 12+)</string>
+    <string name="info_amoled_mode">Pure black background for OLED displays (dark mode only)</string>
+    <string name="info_keep_wallpaper_dimmed">Apply semi-transparent overlay to homepage background</string>
+    <string name="info_etp_level">Controls how Nira blocks trackers and scripts</string>
+    <string name="info_etp_tracking_ads">Blocks ads that track your browsing</string>
+    <string name="info_etp_tracking_content">Blocks content that tracks your browsing</string>
+    <string name="info_etp_cryptominers">Blocks scripts that mine cryptocurrency</string>
+    <string name="info_etp_fingerprinters">Blocks scripts that fingerprint your device</string>
+    <string name="info_etp_social_tracking">Blocks social media tracking</string>
+    <string name="info_etp_email_tracking">Blocks email tracking pixels</string>
 </resources>

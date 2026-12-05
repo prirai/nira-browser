@@ -2,6 +2,7 @@
 <!-- Material 3 Preference Layout with iOS-style grouped theming -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="64dp"
@@ -28,6 +29,7 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:scaleType="fitCenter"
+            android:tint="?attr/colorOnSurfaceVariant"
         />
     </FrameLayout>
 

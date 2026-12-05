@@ -26,10 +26,10 @@
              picture uploads/downloads on some sites. Both the config-file
              pref and the typed setters are applied at engine construction,
              so the toggle takes effect on the next app start. -->
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
+        <com.prirai.android.nira.settings.InfoSwitchPreference
             app:key="@string/key_allow_screenshots_in_private"
             app:title="@string/allow_screenshots_in_private"
-            app:summary="@string/allow_screenshots_in_private_summary"
+            app:infoText="@string/allow_screenshots_in_private_summary"
             app:singleLineTitle="false"
             app:defaultValue="false"/>
 
@@ -40,51 +40,50 @@
             app:singleLineTitle="false"
             app:defaultValue="false" />
 
-        <Preference
+        <com.prirai.android.nira.settings.InfoPreference
             app:key="etp_level"
             app:title="Tracking Protection"
-            app:summary="Controls how Nira blocks trackers and scripts" />
+            app:infoText="@string/info_etp_level" />
 
         <PreferenceCategory
             app:key="etp_custom_categories"
             app:title="Blocked Categories"
-            app:summary="Choose what to block in Custom mode"
             app:initialExpandedChildrenCount="0">
 
-            <com.prirai.android.nira.settings.MaterialSwitchPreference
+            <com.prirai.android.nira.settings.InfoSwitchPreference
                 app:key="etp_tracking_ads"
                 app:title="Tracking Ads"
-                app:summary="Blocks ads that track your browsing"
+                app:infoText="@string/info_etp_tracking_ads"
                 app:defaultValue="true" />
 
-            <com.prirai.android.nira.settings.MaterialSwitchPreference
+            <com.prirai.android.nira.settings.InfoSwitchPreference
                 app:key="etp_tracking_content"
                 app:title="Tracking Content"
-                app:summary="Blocks content that tracks your browsing"
+                app:infoText="@string/info_etp_tracking_content"
                 app:defaultValue="true" />
 
-            <com.prirai.android.nira.settings.MaterialSwitchPreference
+            <com.prirai.android.nira.settings.InfoSwitchPreference
                 app:key="etp_cryptominers"
                 app:title="Cryptominers"
-                app:summary="Blocks scripts that mine cryptocurrency"
+                app:infoText="@string/info_etp_cryptominers"
                 app:defaultValue="true" />
 
-            <com.prirai.android.nira.settings.MaterialSwitchPreference
+            <com.prirai.android.nira.settings.InfoSwitchPreference
                 app:key="etp_fingerprinters"
                 app:title="Fingerprinters"
-                app:summary="Blocks scripts that fingerprint your device"
+                app:infoText="@string/info_etp_fingerprinters"
                 app:defaultValue="true" />
 
-            <com.prirai.android.nira.settings.MaterialSwitchPreference
+            <com.prirai.android.nira.settings.InfoSwitchPreference
                 app:key="etp_social_tracking"
                 app:title="Social Trackers"
-                app:summary="Blocks social media tracking"
+                app:infoText="@string/info_etp_social_tracking"
                 app:defaultValue="true" />
 
-            <com.prirai.android.nira.settings.MaterialSwitchPreference
+            <com.prirai.android.nira.settings.InfoSwitchPreference
                 app:key="etp_email_tracking"
                 app:title="Email Tracking"
-                app:summary="Blocks email tracking pixels"
+                app:infoText="@string/info_etp_email_tracking"
                 app:defaultValue="true" />
 
         </PreferenceCategory>
@@ -146,10 +145,10 @@
             app:key="@string/key_clear_tabs"
             app:title="@string/clear_tabs"/>
 
-        <Preference
+        <com.prirai.android.nira.settings.InfoPreference
             app:key="@string/key_site_exceptions"
             app:title="@string/site_exceptions_title"
-            app:summary="@string/site_exceptions_summary"
+            app:infoText="@string/site_exceptions_summary"
             app:fragment="com.prirai.android.nira.settings.fragment.SiteExceptionsFragment" />
 
         <Preference
