@@ -148,7 +148,7 @@ class TabHistoryBottomSheet : BottomSheetDialogFragment() {
 
         // Force the engine to re-sync its session history into the store;
         // the flushed state is picked up by the flow below. Skipped on the
-        // synthetic new tab page - see the class kdoc.
+        // synthetic new tab page - see the class KDoc.
         components.store.state.findCustomTabOrSelectedTab(sessionId)?.let { tab ->
             if (tab.content.history.currentIndex != NEW_TAB_INDEX) {
                 components.store.dispatch(EngineAction.FlushEngineSessionStateAction(tab.id))

@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,7 +43,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,7 +73,6 @@ import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.ktx.android.content.getColorFromAttr
 import mozilla.components.support.ktx.android.view.hideKeyboard
 import mozilla.components.ui.autocomplete.InlineAutocompleteEditText
-import mozilla.components.ui.widgets.behavior.DependencyGravity
 import com.prirai.android.nira.components.toolbar.ToolbarPosition as OldToolbarPosition
 
 typealias SearchDialogFragmentStore = SearchFragmentStore
@@ -166,16 +163,16 @@ class SearchDialogFragment : AppCompatDialogFragment(), UserInteractionHandler {
             requireContext()
         }
         
-        return object : Dialog(dialogContext, this.theme) {
-            @Deprecated("Deprecated in Java")
-            override fun onBackPressed() {
-                // Call the fragment's UserInteractionHandler.onBackPressed() instead
-                if (!this@SearchDialogFragment.onBackPressed()) {
-                    // If fragment doesn't handle it, use default behavior
-                    @Suppress("DEPRECATION")
-                    super.onBackPressed()
+        // Back gestures bypass Dialog.onBackPressed, so route them through the dispatcher.
+        return androidx.activity.ComponentDialog(dialogContext, this.theme).also { dialog ->
+            dialog.onBackPressedDispatcher.addCallback(dialog, object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (!this@SearchDialogFragment.onBackPressed()) {
+                        isEnabled = false
+                        dialog.onBackPressedDispatcher.onBackPressed()
+                    }
                 }
-            }
+            })
         }
     }
 

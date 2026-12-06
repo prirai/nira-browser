@@ -302,7 +302,7 @@ class ToolbarGestureHandler(
 
         /**
          * The percentage of the content view that can be hidden by the tab switching gesture if
-         * there is not tab available to switch to
+         * there is no tab available to switch to
          */
         private const val OVERSCROLL_HIDE_PERCENT = 0.20
 

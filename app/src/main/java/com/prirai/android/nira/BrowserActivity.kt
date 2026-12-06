@@ -368,7 +368,7 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
         }
 
         if (com.prirai.android.nira.preferences.UserPreferences(this).pushServiceEnabled ||
-            com.prirai.android.nira.torrent.TorrentEngine.getInstance(this).items.value.any { it.isActive }
+            com.prirai.android.nira.torrent.TorrentEngine.peekInstance()?.items?.value?.any { it.isActive } == true
         ) {
             android.util.Log.i(TAG, "Task removed; keeping process alive for background service")
             return
@@ -396,26 +396,22 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
         // The thresholds match SleepingTabsManager.onTrimMemory's internal
         // gating so we're never shadowing a decision - just moving it
         // outward.
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
-            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        // UI_HIDDEN (20) fires on every Home press; only react to real memory pressure.
+        if (level != ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL &&
+            level < ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
         ) {
-            // Delegate engine-session suspension to SleepingTabsManager, which
-            // dispatches SuspendEngineSessionAction (saves state, unlinks, closes).
-            // The previous implementation called engineSession.close() directly,
-            // which left dangling references in the store and caused tab ghosting
-            // (see fix for tab ghosting bug on release builds).
-            components.sleepingTabsManager.onTrimMemory(components.store, level)
+            return
         }
 
-        when {
-            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
-                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                    cleanupOrphanedThumbnails()
-                }
-            }
-            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> {
-                components.icons.onTrimMemory(level)
-            }
+        // SleepingTabsManager dispatches SuspendEngineSessionAction (saves state, unlinks, closes);
+        // closing engine sessions directly left dangling references and ghost tabs.
+        components.sleepingTabsManager.onTrimMemory(components.store, level)
+
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            cleanupOrphanedThumbnails()
+        }
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            components.icons.onTrimMemory(level)
         }
     }
 

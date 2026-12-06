@@ -57,3 +57,7 @@
     public static *** i(...);
     public static *** w(...);
 }
+
+# libtorrent4j: native code registers JNI methods by name, so R8 must not touch them
+-keep class org.libtorrent4j.** { *; }
+-keep interface org.libtorrent4j.** { *; }

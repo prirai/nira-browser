@@ -75,7 +75,7 @@ object DownloadFileNamer {
 
         val effectiveMime = mime?.takeIf { it !in GENERIC_MIME }
         if (!noExt) {
-            val renamed = "${pageStem()}.${extensionOf(current!!)}"
+            val renamed = "${pageStem()}.${extensionOf(current)}"
             return download.copy(fileName = renamed)
         }
         val base = URLUtil.guessFileName(download.url, disposition, effectiveMime)

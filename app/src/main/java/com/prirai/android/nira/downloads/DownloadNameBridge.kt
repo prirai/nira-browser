@@ -1,8 +1,6 @@
 package com.prirai.android.nira.downloads
 
 import android.util.Log
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.webextension.MessageHandler
 import mozilla.components.concept.engine.webextension.WebExtension
@@ -49,11 +47,11 @@ object DownloadNameBridge {
     }
 
     /** The name the page requested for [url], waiting briefly for the extension's report. */
-    fun nameForBlocking(url: String): String? = runBlocking {
+    fun nameForBlocking(url: String): String? {
         repeat(6) {
-            synchronized(names) { names[url] }?.let { return@runBlocking it }
-            delay(100)
+            synchronized(names) { names[url] }?.let { return it }
+            Thread.sleep(100)
         }
-        null
+        return null
     }
 }

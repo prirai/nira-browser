@@ -234,7 +234,7 @@
         with `BIND_AUTO_CREATE`, so stopWithTask would be a no-op.
         Task-removal shutdown is handled explicitly in
         `BrowserActivity.onDestroy` (stop the feature, stopService,
-        killProcess) - see the kdoc there for why.
+        killProcess) - see the KDoc there for why.
     -->
     <service
             android:name=".media.MediaSessionService"

@@ -2,7 +2,6 @@ package com.prirai.android.nira.components.toolbar
 
 import mozilla.components.support.ktx.android.content.share
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.prirai.android.nira.BrowserActivity
 import com.prirai.android.nira.BrowserAnimator
@@ -16,7 +15,6 @@ import com.prirai.android.nira.ssl.showSslDialog
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.action.EngineAction
-import mozilla.components.browser.state.action.TranslationsAction
 import mozilla.components.browser.state.selector.findCustomTabOrSelectedTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.store.BrowserStore
@@ -52,7 +50,7 @@ class DefaultBrowserToolbarMenuController(
             MainScope().launch {
                 val icon = activity.components.icons.loadIcon(
                     mozilla.components.browser.icons.IconRequest(url = session.content.url)
-                ).await()?.bitmap
+                ).await().bitmap
                 val installed = com.prirai.android.nira.webapp.WebAppInstaller.installPwa(
                     activity, session, null, icon, selectedProfileId, appType
                 )
@@ -227,7 +225,7 @@ class DefaultBrowserToolbarMenuController(
                 currentSession?.let { session ->
                     val sheet = SendTabBottomSheetFragment.newInstance(
                         url = session.content.url,
-                        title = session.content.title ?: session.content.url
+                        title = session.content.title
                     )
                     sheet.show(activity.supportFragmentManager, SendTabBottomSheetFragment.TAG)
                 }

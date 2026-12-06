@@ -1,7 +1,6 @@
 package com.prirai.android.nira.browser
 
 import android.view.View
-import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import mozilla.components.concept.engine.EngineView

@@ -3,7 +3,6 @@ package com.prirai.android.nira.browser.home
 import android.content.Context
 import android.webkit.JavascriptInterface
 import com.prirai.android.nira.browser.bookmark.items.BookmarkFolderItem
-import com.prirai.android.nira.browser.bookmark.items.BookmarkItem
 import com.prirai.android.nira.browser.bookmark.items.BookmarkSiteItem
 import com.prirai.android.nira.browser.bookmark.repository.BookmarkManager
 import com.prirai.android.nira.ext.components
@@ -65,7 +64,7 @@ class HomepageJavaScriptInterface(private val context: Context) {
             allBookmarks.take(20).forEach { bookmark ->
                 val obj = JSONObject()
                 obj.put("title", bookmark.title ?: "")
-                obj.put("url", bookmark.url ?: "")
+                obj.put("url", bookmark.url)
                 obj.put("id", bookmark.id)
                 // Icon will be loaded via favicon cache or use fallback
                 obj.put("icon", null)

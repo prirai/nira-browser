@@ -22,7 +22,6 @@ import mozilla.components.lib.state.ext.flowScoped
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 
 /**
@@ -72,7 +71,7 @@ class ComposeTabBarWithProfileSwitcher @JvmOverloads constructor(
         tabOrderManager = TabOrderManager.getInstance(context, groupManager!!)
         // TabViewModel.closeTab() now performs store removal directly via
         // TabsUseCases + UndoMiddleware, so no host-side onTabRemove wiring is
-        // required. See TabViewModel.closeTab kdoc for the undo contract.
+        // required. See TabViewModel.closeTab KDoc for the undo contract.
         tabViewModel = TabViewModel(context, groupManager!!)
     }
 

@@ -9,7 +9,6 @@ import com.prirai.android.nira.ext.components
 import mozilla.components.browser.state.state.TabSessionState
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 
 /**

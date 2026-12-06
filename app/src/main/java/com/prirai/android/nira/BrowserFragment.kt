@@ -2,13 +2,8 @@ package com.prirai.android.nira
 
 import mozilla.components.support.ktx.android.content.share
 import android.view.View
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.prirai.android.nira.browser.history.TabHistoryBottomSheet
@@ -32,7 +27,6 @@ import com.prirai.android.nira.browser.BrowsingMode
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.state.SessionState
-import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.thumbnails.BrowserThumbnails
 import mozilla.components.feature.tabs.WindowFeature
 import mozilla.components.lib.state.ext.flow
@@ -348,7 +342,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                             // UnifiedToolbar's minimal state. Minimal state is
                             // toggled by the chevron button on the address bar
                             // (post-v0.5.14 the scroll-driven toggle was
-                            // removed - see ModernScrollBehavior kdoc).
+                            // removed - see ModernScrollBehavior KDoc).
                         }
                         
                         // Apply Material 3 background with elevation

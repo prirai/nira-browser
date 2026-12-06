@@ -2,7 +2,6 @@
 
 package com.prirai.android.nira.browser.tabs.compose
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

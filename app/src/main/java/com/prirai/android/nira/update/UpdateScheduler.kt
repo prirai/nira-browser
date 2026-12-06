@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
  * the schedule down.
  *
  * # Period
- * 24 hours repeat with a 6 hour flex window. The flex lets Android
+ * 24-hour repeat with a 6-hour flex window. The flex lets Android
  * batch our wake with other periodic work and run us at the end of
  * the 24h -> 24h+6h window. Battery cost is a single HTTPS fetch
  * (~2 KB response from the GitHub API) under

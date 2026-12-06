@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.Engine
 import mozilla.components.feature.customtabs.AbstractCustomTabsService
 import com.prirai.android.nira.ext.components
+import com.prirai.android.nira.ext.getParcelableCompat
 import mozilla.components.service.digitalassetlinks.RelationChecker
 import mozilla.components.service.digitalassetlinks.local.StatementApi
 import mozilla.components.service.digitalassetlinks.local.StatementRelationChecker
@@ -68,7 +69,7 @@ class CustomTabsService : AbstractCustomTabsService() {
         
         // Also open speculative connections for other likely URLs (up to 5)
         otherLikelyBundles?.take(5)?.forEach { bundle ->
-            bundle.getParcelable<Uri>("url")?.toString()?.let { urlString ->
+            bundle.getParcelableCompat<Uri>("url")?.toString()?.let { urlString ->
                 scope.launch(Dispatchers.IO) {
                     try {
                         engine.speculativeConnect(urlString)

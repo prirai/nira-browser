@@ -2,7 +2,6 @@ package com.prirai.android.nira
 
 import android.app.Application
 import android.content.Context
-import android.content.Context.MODE_PRIVATE
 import android.view.Choreographer
 import com.prirai.android.nira.components.Components
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +68,12 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             return
         }
         if (BuildConfig.DEBUG) {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build()
+            )
+            android.os.StrictMode.setVmPolicy(
+                android.os.StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectLeakedSqlLiteObjects().detectActivityLeaks().penaltyLog().build()
+            )
             mozilla.components.support.base.log.Log.addSink(
                 mozilla.components.support.base.log.sink.AndroidLogSink()
             )
@@ -170,7 +175,7 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
     private fun initializeAfterFirstFrame() {
         logger.info("Starting deferred initialization (${System.currentTimeMillis() - appStartTime}ms after app start)")
 
-        // Install store-level side-effects (icons engine observer,
+        // Install store-level side effects (icons engine observer,
         // webNotificationFeature delegate, MediaSessionFeature service bind,
         // sleepingTabsManager state-flow collector). All require Main and we
         // are already on Main here (Choreographer frame callback -> Main

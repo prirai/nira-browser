@@ -20,7 +20,6 @@ import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.icons.IconRequest
 import com.prirai.android.nira.ext.components
-import androidx.compose.foundation.isSystemInDarkTheme
 
 /**
  * FaviconImage Composable
@@ -116,7 +115,7 @@ private suspend fun loadFavicon(tab: TabSessionState, context: android.content.C
             )
 
             val icon = icons.loadIcon(iconRequest).await()
-            icon.bitmap?.let { return@withContext it }
+            return@withContext icon.bitmap
 
             // Priority 3: FaviconCache (local cache)
             val faviconCache = context.components.faviconCache
@@ -193,7 +192,7 @@ private suspend fun loadFaviconFromUrl(url: String, context: android.content.Con
             )
 
             val icon = icons.loadIcon(iconRequest).await()
-            icon.bitmap?.let { return@withContext it }
+            return@withContext icon.bitmap
 
             // Fallback to cache
             val faviconCache = context.components.faviconCache

@@ -105,7 +105,7 @@ object FaviconLoader {
      *
      * Historically this was a separate implementation that hit
      * `https://www.google.com/s2/favicons` as a fast CDN. That path was
-     * removed for privacy - see the class kdoc.
+     * removed for privacy - see the class KDoc.
      *
      * @param size retained for API compat; ignored (BrowserIcons picks its own size).
      */

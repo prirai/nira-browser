@@ -14,7 +14,6 @@ import mozilla.components.concept.fetch.MutableHeaders
 import mozilla.components.concept.fetch.Request
 import mozilla.components.feature.downloads.AbstractFetchDownloadService
 import mozilla.components.feature.downloads.INTENT_EXTRA_DOWNLOAD_ID
-import mozilla.components.support.utils.DefaultDownloadFileUtils
 
 /**
  * Routes a user-initiated download to either [DownloadService] (serial,

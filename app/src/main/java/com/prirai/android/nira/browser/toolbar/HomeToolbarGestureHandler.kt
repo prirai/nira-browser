@@ -134,7 +134,6 @@ class HomeToolbarGestureHandler(
     }
 
     private fun getDestination(): Destination {
-        activity.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_LTR
         val currentTab = store.state.selectedTab
         val isPrivateMode = currentTab?.content?.private ?: false
 

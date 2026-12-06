@@ -17,8 +17,6 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -29,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.core.content.FileProvider
 import android.os.SystemClock
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,14 +38,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PlayArrow
@@ -58,13 +54,11 @@ import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -108,7 +102,7 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val store = context.components.store
     val downloadsState by store.observeAsComposableState { it.downloads }
-    val downloads = downloadsState ?: emptyMap()
+    val downloads = downloadsState
     var query by remember { mutableStateOf("") }
     var selectedIds by remember { mutableStateOf(emptySet<String>()) }
     var renameTarget by remember { mutableStateOf<DownloadState?>(null) }
@@ -204,7 +198,7 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
         if (downloads.isEmpty() && allTorrents.isEmpty() && pendingTorrents.isEmpty()) {
             NiraEmptyState(
                 title = stringResource(R.string.no_downloads_yet),
-                icon = Icons.Default.InsertDriveFile,
+                icon = Icons.AutoMirrored.Filled.InsertDriveFile,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(220.dp),
@@ -505,7 +499,7 @@ private fun RenameDownloadDialog(
             TextButton(
                 enabled = name.isNotBlank() && !name.contains('/'),
                 onClick = {
-                    val file = download.filePath?.let { java.io.File(it) }
+                    val file = download.filePath.let { java.io.File(it) }
                     if (file != null) {
                         val renamed = java.io.File(file.parentFile, name.trim())
                         if (file.renameTo(renamed)) {
@@ -779,14 +773,14 @@ private fun deleteDownload(context: Context, download: DownloadState) {
         return
     }
     context.components.store.dispatch(DownloadAction.RemoveDownloadAction(download.id))
-    download.filePath?.let { path ->
+    download.filePath.let { path ->
         try { java.io.File(path).delete() } catch (e: Exception) { /* ignore */ }
     }
 }
 
 private fun shareUriFor(context: Context, download: DownloadState): Uri? {
     if (download.status != DownloadState.Status.COMPLETED) return null
-    val file = download.filePath?.let { java.io.File(it) }?.takeIf { it.exists() } ?: return null
+    val file = download.filePath.let { java.io.File(it) }?.takeIf { it.exists() } ?: return null
     return try {
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     } catch (e: IllegalArgumentException) {
@@ -864,7 +858,7 @@ fun StatusChip(status: DownloadState.Status) {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 private fun fileIconForMimeType(mimeType: String?): ImageVector {
-    if (mimeType == null) return Icons.Default.InsertDriveFile
+    if (mimeType == null) return Icons.AutoMirrored.Filled.InsertDriveFile
     return when {
         mimeType.startsWith("image/") -> Icons.Default.Image
         mimeType.startsWith("video/") -> Icons.Default.VideoFile
@@ -874,7 +868,7 @@ private fun fileIconForMimeType(mimeType: String?): ImageVector {
                 mimeType.contains("compressed") || mimeType.contains("tar") ||
                 mimeType.contains("gzip") || mimeType.contains("7z") ||
                 mimeType.contains("rar") -> Icons.Default.FolderZip
-        else -> Icons.Default.InsertDriveFile
+        else -> Icons.AutoMirrored.Filled.InsertDriveFile
     }
 }
 

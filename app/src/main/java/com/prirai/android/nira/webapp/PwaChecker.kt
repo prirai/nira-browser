@@ -167,7 +167,7 @@ object PwaGeckoVerifier {
                             PwaChecker.Result.NotInstallable("No icon >= 192px")
                         else -> PwaChecker.Result.Installable(
                             bestIcon(manifest, 192),
-                            (manifest.name ?: manifest.shortName)?.takeIf { it.isNotBlank() }
+                            manifest.name.takeIf { it.isNotBlank() }
                         )
                     }
                     outcome.complete(result)

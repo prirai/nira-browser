@@ -7,7 +7,6 @@ import androidx.core.app.NotificationManagerCompat
 import com.prirai.android.nira.BrowserActivity
 import com.prirai.android.nira.R
 import com.prirai.android.nira.downloads.DownloadService
-import com.prirai.android.nira.ext.components
 import com.prirai.android.nira.media.MediaSessionService
 import com.prirai.android.nira.middleware.FaviconMiddleware
 import com.prirai.android.nira.perf.VisualCompletenessQueue
@@ -468,7 +467,7 @@ open class Components(private val applicationContext: Context) {
     private var storeBootstrapped = false
 
     /**
-     * Installs the store-level side-effects that used to run inside
+     * Installs the store-level side effects that used to run inside
      * `store.apply { ... }`:
      *
      * - [BrowserIcons.install] (favicon fetching on page-load actions)

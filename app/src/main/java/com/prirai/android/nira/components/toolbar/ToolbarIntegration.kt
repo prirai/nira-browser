@@ -1,7 +1,6 @@
 package com.prirai.android.nira.components.toolbar
 
 import android.content.Context
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.prirai.android.nira.R
@@ -89,8 +88,8 @@ abstract class ToolbarIntegration(
                     arrayOf(tab.content.securityInfo, tab.content.url)
                 }
                 .collect { tab ->
-                    updateSecurityBackground(tab.content.securityInfo?.isSecure ?: false)
-                    updateSecurityIconColor(tab.content.url, tab.content.securityInfo?.isSecure ?: false)
+                    updateSecurityBackground(tab.content.securityInfo.isSecure)
+                    updateSecurityIconColor(tab.content.url, tab.content.securityInfo.isSecure)
                 }
         }
     }

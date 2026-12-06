@@ -65,7 +65,7 @@ object WebAppInstaller {
         webAppManager.installWebApp(
             url = baseUrl,
             name = title,
-            manifestUrl = manifest?.startUrl?.toString(),
+            manifestUrl = manifest?.startUrl,
             icon = icon,
             themeColor = manifest?.themeColor?.toString(),
             backgroundColor = manifest?.backgroundColor?.toString(),
@@ -134,7 +134,7 @@ object WebAppInstaller {
         icon: Bitmap?
     ) {
         val url = session.content.url
-        val title = session.content.title?.takeIf { it.isNotBlank() } ?: url
+        val title = session.content.title.takeIf { it.isNotBlank() } ?: url
         
         val intent = Intent(context, com.prirai.android.nira.BrowserActivity::class.java).apply {
             action = Intent.ACTION_VIEW
