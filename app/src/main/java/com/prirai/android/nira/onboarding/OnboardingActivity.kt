@@ -152,7 +152,7 @@ fun OnboardingScreen(
 ) {
     // The Updates page is release-only - debug builds short-circuit the
     // whole auto-updater subsystem (see `com.prirai.android.nira.update`
-    // kdocs) so there is nothing meaningful to show. Pager length flexes
+    // KDocs) so there is nothing meaningful to show. Pager length flexes
     // to accommodate.
     val includeUpdatesPage = !com.prirai.android.nira.BuildConfig.DEBUG
     val pageCount = if (includeUpdatesPage) 11 else 10

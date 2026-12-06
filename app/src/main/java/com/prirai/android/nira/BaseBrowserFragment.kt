@@ -1293,7 +1293,7 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
     }
 
     // This method is called in response to native web extension messages from
-    // content scripts (e.g the reader view extension). By the time these
+    // content scripts (e.g. the reader view extension). By the time these
     // messages are processed the fragment/view may no longer be attached.
     internal fun safeInvalidateBrowserToolbarView() {
         context?.let {

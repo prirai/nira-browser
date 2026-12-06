@@ -114,7 +114,7 @@ class ModernScrollBehavior(
      * Accumulate scroll deltas and enter minimal state when the user
      * has scrolled down more than [scrollThresholdPx] in a single
      * sustained gesture. Scroll-up never exits minimal here (chevron
-     * button handles exit; see class kdoc).
+     * button handles exit; see class KDoc).
      */
     private fun accumulateAndMaybeEnterMinimal(child: View, dy: Int) {
         val toolbar = child as? UnifiedToolbar ?: return

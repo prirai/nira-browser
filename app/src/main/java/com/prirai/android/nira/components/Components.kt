@@ -467,7 +467,7 @@ open class Components(private val applicationContext: Context) {
     private var storeBootstrapped = false
 
     /**
-     * Installs the store-level side-effects that used to run inside
+     * Installs the store-level side effects that used to run inside
      * `store.apply { ... }`:
      *
      * - [BrowserIcons.install] (favicon fetching on page-load actions)

@@ -175,7 +175,7 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
     private fun initializeAfterFirstFrame() {
         logger.info("Starting deferred initialization (${System.currentTimeMillis() - appStartTime}ms after app start)")
 
-        // Install store-level side-effects (icons engine observer,
+        // Install store-level side effects (icons engine observer,
         // webNotificationFeature delegate, MediaSessionFeature service bind,
         // sleepingTabsManager state-flow collector). All require Main and we
         // are already on Main here (Choreographer frame callback -> Main

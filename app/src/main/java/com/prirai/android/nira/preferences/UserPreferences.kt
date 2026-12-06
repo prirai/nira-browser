@@ -387,7 +387,7 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
         const val NIRA_BG_PLAY_STALE_CHECK_DONE =
             "nira.permissions.bgPlay.staleCheckDone"
 
-        // Auto-updater prefs (see field kdoc above for semantics).
+        // Auto-updater prefs (see field KDoc above for semantics).
         const val NIRA_UPDATE_CHECKS_ENABLED = "nira.update.checksEnabled"
         const val NIRA_UPDATE_PENDING_MANIFEST_JSON = "nira.update.pendingManifestJson"
         const val NIRA_UPDATE_PENDING_NOTIFY = "nira.update.pendingNotify"

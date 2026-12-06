@@ -342,7 +342,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                             // UnifiedToolbar's minimal state. Minimal state is
                             // toggled by the chevron button on the address bar
                             // (post-v0.5.14 the scroll-driven toggle was
-                            // removed - see ModernScrollBehavior kdoc).
+                            // removed - see ModernScrollBehavior KDoc).
                         }
                         
                         // Apply Material 3 background with elevation
