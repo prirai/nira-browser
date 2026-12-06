@@ -41,7 +41,6 @@ import com.prirai.android.nira.addons.WebExtensionPromptFeature
 import com.prirai.android.nira.integration.FindInPageIntegration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.feature.media.fullscreen.MediaSessionFullscreenFeature
 import mozilla.components.feature.session.FullScreenFeature
 import mozilla.components.feature.session.PictureInPictureFeature
@@ -49,7 +48,6 @@ import mozilla.components.feature.session.SwipeRefreshFeature
 import mozilla.components.support.ktx.android.view.enterImmersiveMode
 import mozilla.components.support.ktx.android.view.exitImmersiveMode
 import mozilla.components.ui.widgets.VerticalSwipeRefreshLayout
-import mozilla.components.feature.addons.Addon
 
 /**
  * Fragment for displaying PWA content in fullscreen mode

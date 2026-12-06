@@ -13,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import com.prirai.android.nira.R
@@ -26,7 +25,6 @@ import com.prirai.android.nira.utils.BookmarkUtils
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
-import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Scanner

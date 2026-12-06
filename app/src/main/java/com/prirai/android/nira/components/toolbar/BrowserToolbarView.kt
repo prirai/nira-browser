@@ -21,7 +21,6 @@ import mozilla.components.browser.toolbar.display.DisplayToolbar
 import mozilla.components.support.ktx.util.URLStringUtils.toDisplayUrl
 import mozilla.components.ui.widgets.behavior.EngineViewScrollingGesturesBehavior
 import java.lang.ref.WeakReference
-import mozilla.components.ui.widgets.behavior.DependencyGravity as MozacToolbarPosition
 import androidx.core.net.toUri
 
 interface BrowserToolbarViewInteractor {

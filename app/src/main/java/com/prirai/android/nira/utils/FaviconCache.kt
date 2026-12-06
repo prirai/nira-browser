@@ -10,7 +10,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
-import java.net.URL
 
 /**
  * Enhanced favicon persistence cache with superfast domain-based lookup

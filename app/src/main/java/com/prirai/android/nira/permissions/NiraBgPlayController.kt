@@ -6,15 +6,14 @@ import com.prirai.android.nira.preferences.UserPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.webextension.WebExtension
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 /**
  * Reactive install/uninstall controller for the `nira-bg-play`
@@ -136,7 +135,7 @@ internal class NiraBgPlayController(
     }
 
     private suspend fun findExistingInstall(): WebExtension? = withContext(Dispatchers.Main) {
-        suspendCoroutine<WebExtension?> { cont ->
+        suspendCancellableCoroutine<WebExtension?> { cont ->
             engine.listInstalledWebExtensions(
                 onSuccess = { installed ->
                     cont.resume(installed.firstOrNull { it.id == EXTENSION_ID })
@@ -164,7 +163,7 @@ internal class NiraBgPlayController(
     private suspend fun install() {
         inFlight = true
         val installed = withContext(Dispatchers.Main) {
-            suspendCoroutine<WebExtension?> { cont ->
+            suspendCancellableCoroutine<WebExtension?> { cont ->
                 engine.installBuiltInWebExtension(
                     id = EXTENSION_ID,
                     url = EXTENSION_URL,
@@ -201,7 +200,7 @@ internal class NiraBgPlayController(
         val ext = current ?: return
         inFlight = true
         withContext(Dispatchers.Main) {
-            suspendCoroutine<Unit> { cont ->
+            suspendCancellableCoroutine<Unit> { cont ->
                 engine.uninstallWebExtension(
                     ext = ext,
                     onSuccess = {

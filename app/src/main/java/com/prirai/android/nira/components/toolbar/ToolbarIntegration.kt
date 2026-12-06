@@ -1,7 +1,6 @@
 package com.prirai.android.nira.components.toolbar
 
 import android.content.Context
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.prirai.android.nira.R

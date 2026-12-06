@@ -36,8 +36,6 @@ import mozilla.components.concept.sync.PeriodicSyncConfig
 import mozilla.components.concept.sync.SyncConfig
 import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.service.fxa.manager.FxaAccountManager
-import mozilla.components.concept.storage.BookmarkNodeType
-import mozilla.components.concept.storage.BookmarkNode
 import mozilla.components.service.fxa.sync.SyncReason
 import mozilla.components.service.fxa.toAuthType
 

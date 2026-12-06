@@ -2,13 +2,8 @@ package com.prirai.android.nira
 
 import mozilla.components.support.ktx.android.content.share
 import android.view.View
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.prirai.android.nira.browser.history.TabHistoryBottomSheet
@@ -32,7 +27,6 @@ import com.prirai.android.nira.browser.BrowsingMode
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.state.SessionState
-import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.thumbnails.BrowserThumbnails
 import mozilla.components.feature.tabs.WindowFeature
 import mozilla.components.lib.state.ext.flow

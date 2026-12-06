@@ -2,7 +2,6 @@ package com.prirai.android.nira
 
 import android.app.Application
 import android.content.Context
-import android.content.Context.MODE_PRIVATE
 import android.view.Choreographer
 import com.prirai.android.nira.components.Components
 import kotlinx.coroutines.CoroutineScope

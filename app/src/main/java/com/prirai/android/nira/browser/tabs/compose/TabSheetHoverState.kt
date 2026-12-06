@@ -1,10 +1,6 @@
 package com.prirai.android.nira.browser.tabs.compose
 
 import androidx.compose.runtime.*
-import com.prirai.android.nira.browser.tabs.compose.DragCoordinator
-import com.prirai.android.nira.browser.tabs.compose.DraggableItemType
-import com.prirai.android.nira.browser.tabs.compose.DropTargetType
-import com.prirai.android.nira.browser.tabs.compose.UnifiedItem
 
 /**
  * Hover state manager for tab sheet drag and drop operations.
