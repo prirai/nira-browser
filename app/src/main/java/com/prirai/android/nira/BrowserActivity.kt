@@ -368,7 +368,7 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
         }
 
         if (com.prirai.android.nira.preferences.UserPreferences(this).pushServiceEnabled ||
-            com.prirai.android.nira.torrent.TorrentEngine.getInstance(this).items.value.any { it.isActive }
+            com.prirai.android.nira.torrent.TorrentEngine.peekInstance()?.items?.value?.any { it.isActive } == true
         ) {
             android.util.Log.i(TAG, "Task removed; keeping process alive for background service")
             return

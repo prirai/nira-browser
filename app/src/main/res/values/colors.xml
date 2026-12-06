@@ -81,4 +81,24 @@
 
     
     <!-- Mozilla Reader View color overrides -->
+    <color name="m3_inverse_surface">#313033</color>
+    <color name="m3_inverse_on_surface">#F4EFF4</color>
+    <color name="m3_inverse_primary">#D0BCFF</color>
+    <color name="m3_scrim">#000000</color>
+    <color name="main_icon">@color/m3_on_surface</color>
+    <color name="toolbar_background">@color/m3_surface_container</color>
+    <color name="toolbar_private_outline">#B87CB8</color>
+    <color name="selected_tab">@color/m3_primary_container</color>
+    <color name="tab_card_background">@color/m3_surface_container_low</color>
+    <color name="tab_card_stroke">@color/m3_outline_variant</color>
+    <color name="tab_group_background">@color/m3_surface_container</color>
+    <color name="tab_group_stroke">@color/m3_outline</color>
+    <color name="m3_surface_container_background">@color/m3_surface_container</color>
+    <color name="m3_primary_text">@color/m3_on_surface</color>
+    <color name="m3_on_surface_emphasis_high">@color/m3_on_surface</color>
+    <color name="contextual_toolbar_background">@color/m3_surface_container_high</color>
+    <color name="contextual_toolbar_icon">@color/m3_on_surface</color>
+    <color name="contextual_toolbar_text">@color/m3_on_surface</color>
+    <color name="mozac_feature_readerview_text_color">@color/m3_on_surface</color>
+    <color name="mozac_feature_readerview_selected">@color/m3_primary</color>
 </resources>

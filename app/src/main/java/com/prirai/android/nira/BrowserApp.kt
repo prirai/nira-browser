@@ -69,6 +69,12 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             return
         }
         if (BuildConfig.DEBUG) {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build()
+            )
+            android.os.StrictMode.setVmPolicy(
+                android.os.StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectLeakedSqlLiteObjects().detectActivityLeaks().penaltyLog().build()
+            )
             mozilla.components.support.base.log.Log.addSink(
                 mozilla.components.support.base.log.sink.AndroidLogSink()
             )

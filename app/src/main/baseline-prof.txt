@@ -1,0 +1,26 @@
+# Hand-written startup profile: classes and methods on the cold-start and first-frame path.
+HSPLcom/prirai/android/nira/BrowserApp;->**(**)**
+HSPLcom/prirai/android/nira/BrowserActivity;->**(**)**
+HSPLcom/prirai/android/nira/BrowserFragment;->**(**)**
+HSPLcom/prirai/android/nira/BaseBrowserFragment;->**(**)**
+HSPLcom/prirai/android/nira/components/Components;->**(**)**
+HSPLcom/prirai/android/nira/components/Core;->**(**)**
+HSPLcom/prirai/android/nira/components/Services;->**(**)**
+HSPLcom/prirai/android/nira/components/UseCases;->**(**)**
+HSPLcom/prirai/android/nira/browser/tabs/compose/**->**(**)**
+HSPLcom/prirai/android/nira/browser/tabgroups/**->**(**)**
+HSPLcom/prirai/android/nira/browser/profile/**->**(**)**
+HSPLcom/prirai/android/nira/browser/home/**->**(**)**
+HSPLcom/prirai/android/nira/components/toolbar/**->**(**)**
+HSPLcom/prirai/android/nira/ui/theme/**->**(**)**
+HSPLcom/prirai/android/nira/preferences/**->**(**)**
+HSPLmozilla/components/browser/state/**->**(**)**
+HSPLmozilla/components/browser/engine/gecko/**->**(**)**
+HSPLmozilla/components/browser/toolbar/**->**(**)**
+HSPLmozilla/components/feature/tabs/**->**(**)**
+HSPLmozilla/components/lib/state/**->**(**)**
+Lcom/prirai/android/nira/BrowserApp;
+Lcom/prirai/android/nira/BrowserActivity;
+Lcom/prirai/android/nira/BrowserFragment;
+Lcom/prirai/android/nira/components/Components;
+Lcom/prirai/android/nira/components/Core;

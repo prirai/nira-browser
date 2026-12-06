@@ -637,6 +637,9 @@ class TorrentEngine private constructor(context: Context) {
         @Volatile
         private var instance: TorrentEngine? = null
 
+        /** The engine if it has already been created; never loads libtorrent. */
+        fun peekInstance(): TorrentEngine? = instance
+
         fun getInstance(context: Context): TorrentEngine =
             instance ?: synchronized(this) {
                 instance ?: TorrentEngine(context.applicationContext).also { instance = it }
