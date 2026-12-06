@@ -70,7 +70,7 @@ class ExtensionsBottomSheetFragment : NiraWindowDialogFragment() {
         val extensions by store.observeAsComposableState { it.extensions }
         val selectedTab by store.observeAsComposableState { it.selectedTab }
         val addons = remember(extensions, selectedTab) {
-            (extensions ?: emptyMap()).installedUserAddons(
+            extensions.installedUserAddons(
                 privateBrowsing = selectedTab?.content?.private == true,
             )
         }
@@ -110,7 +110,7 @@ class ExtensionsBottomSheetFragment : NiraWindowDialogFragment() {
             }
             
             // Invoke the action's onClick handler
-            finalAction.onClick?.invoke()
+            finalAction.onClick.invoke()
             actionInvoked = true
         }
         
@@ -125,7 +125,7 @@ class ExtensionsBottomSheetFragment : NiraWindowDialogFragment() {
                 
                 // Check if page action is enabled before invoking
                 if (finalAction.enabled == true) {
-                    finalAction.onClick?.invoke()
+                    finalAction.onClick.invoke()
                     actionInvoked = true
                 }
             }

@@ -50,7 +50,7 @@ class DefaultBrowserToolbarMenuController(
             MainScope().launch {
                 val icon = activity.components.icons.loadIcon(
                     mozilla.components.browser.icons.IconRequest(url = session.content.url)
-                ).await()?.bitmap
+                ).await().bitmap
                 val installed = com.prirai.android.nira.webapp.WebAppInstaller.installPwa(
                     activity, session, null, icon, selectedProfileId, appType
                 )
@@ -225,7 +225,7 @@ class DefaultBrowserToolbarMenuController(
                 currentSession?.let { session ->
                     val sheet = SendTabBottomSheetFragment.newInstance(
                         url = session.content.url,
-                        title = session.content.title ?: session.content.url
+                        title = session.content.title
                     )
                     sheet.show(activity.supportFragmentManager, SendTabBottomSheetFragment.TAG)
                 }

@@ -10,6 +10,7 @@ inline fun <reified T : Parcelable> Intent.getParcelableExtraCompat(key: String)
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         getParcelableExtra(key, T::class.java)
     } else {
+        @Suppress("DEPRECATION")
         getParcelableExtra(key)
     }
 }
@@ -18,6 +19,7 @@ inline fun <reified T : Parcelable> Intent.getParcelableArrayListExtraCompat(key
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         getParcelableArrayListExtra(key, T::class.java)
     } else {
+        @Suppress("DEPRECATION")
         getParcelableArrayListExtra(key)
     }
 }

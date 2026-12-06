@@ -33,7 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarHalf
+import androidx.compose.material.icons.automirrored.rounded.StarHalf
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -359,7 +359,7 @@ private fun RatingStars(
         repeat(5) { index ->
             val icon = when {
                 index + 1 <= average -> Icons.Rounded.Star
-                index < average -> Icons.Rounded.StarHalf
+                index < average -> Icons.AutoMirrored.Rounded.StarHalf
                 else -> Icons.Rounded.StarOutline
             }
             Icon(

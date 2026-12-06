@@ -6,7 +6,6 @@ import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.widget.FrameLayout
-import androidx.core.view.GestureDetectorCompat
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 
 interface SwipeGestureListener {
@@ -64,7 +63,7 @@ internal class SwipeGestureHost(context: Context) {
         }
     }
 
-    private val gestureDetector = GestureDetectorCompat(context, gestureListener)
+    private val gestureDetector = android.view.GestureDetector(context, gestureListener)
 
     private val listeners = mutableListOf<SwipeGestureListener>()
     private var activeListener: SwipeGestureListener? = null

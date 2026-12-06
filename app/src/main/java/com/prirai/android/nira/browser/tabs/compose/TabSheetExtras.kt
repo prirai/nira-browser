@@ -70,7 +70,7 @@ fun RecentlyClosedSheet(profileId: String, isPrivate: Boolean, onRestored: () ->
             it.private == isPrivate && (isPrivate || BrowserProfile.profileIdOf(it.contextId) == profileId)
         }
     }
-    val tabs = closed ?: emptyList()
+    val tabs = closed
     if (tabs.isEmpty()) {
         EmptyMessage(stringResource(R.string.recently_closed_empty))
         return

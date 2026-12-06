@@ -182,14 +182,14 @@ class ImportExportSettingsFragment : BaseSettingsFragment() {
                                 currentParent,
                                 BookmarkUtils.getNewId()
                             )
-                            currentParent.add(lastFolder!!)
+                            currentParent.add(lastFolder)
                         }
                     }
                 }
                 // Check for opening DL tag (start of folder contents)
                 else if (trimmedLine.startsWith("<DL", ignoreCase = true)) {
                     if (lastFolder != null) {
-                        folderStack.add(lastFolder!!)
+                        folderStack.add(lastFolder)
                         lastFolder = null
                     }
                 }

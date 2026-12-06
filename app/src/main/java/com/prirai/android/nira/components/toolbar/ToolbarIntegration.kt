@@ -88,8 +88,8 @@ abstract class ToolbarIntegration(
                     arrayOf(tab.content.securityInfo, tab.content.url)
                 }
                 .collect { tab ->
-                    updateSecurityBackground(tab.content.securityInfo?.isSecure ?: false)
-                    updateSecurityIconColor(tab.content.url, tab.content.securityInfo?.isSecure ?: false)
+                    updateSecurityBackground(tab.content.securityInfo.isSecure)
+                    updateSecurityIconColor(tab.content.url, tab.content.securityInfo.isSecure)
                 }
         }
     }
