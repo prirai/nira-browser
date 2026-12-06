@@ -281,7 +281,7 @@ open class Components(private val applicationContext: Context) {
         DefaultAddonUpdater(
             applicationContext,
             Frequency(1, TimeUnit.DAYS),
-            notificationsDelegate,
+            store,
             Dispatchers.Main,
         )
     }

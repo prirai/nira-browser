@@ -32,6 +32,7 @@ import mozilla.components.feature.addons.AddonManager
 import mozilla.components.feature.addons.ui.AddonDialogFragment
 import mozilla.components.feature.addons.ui.AddonInstallationDialogFragment
 import mozilla.components.feature.addons.ui.PermissionsDialogFragment
+import mozilla.components.feature.addons.ui.PermissionsDialogMode
 import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.support.base.feature.LifecycleAwareFeature
 import mozilla.components.support.ktx.android.content.appVersionName
@@ -283,7 +284,7 @@ class WebExtensionPromptFeature(
 
         val dialog = PermissionsDialogFragment.newInstance(
             addon = addon,
-            forOptionalPermissions = forOptionalPermissions,
+            mode = if (forOptionalPermissions) PermissionsDialogMode.OPTIONAL else PermissionsDialogMode.INSTALL,
             origins = origins,
             permissions = permissions,
             promptsStyling = AddonDialogFragment.PromptsStyling(
