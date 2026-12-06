@@ -718,7 +718,7 @@ private fun DiscoverPane(
     val activeCategory = category?.takeIf { c -> categories.any { it.key == c } }
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(suggestions, activeCategory, query) {
-        val inCategory = suggestions.filter { activeCategory == null || it.category == activeCategory }
+        val inCategory = suggestions.filter { activeCategory == null || it.category == activeCategory }.distinctBy { it.url }
         if (query.isBlank()) {
             inCategory.sortedBy { it.name.lowercase() }
         } else {

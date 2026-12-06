@@ -40,7 +40,7 @@ How Nira compares with other Android browsers. Rows cover what sets browsers apa
 | Move tabs and groups between profiles | ✅ | ❌ | ❌ | ❌ |
 | Tab groups | ✅ group-aware tab bar and tab sheet | ✅ | ✅ | ❌ |
 | Install sites as standalone apps | ✅ | ✅ | ✅ | ✅ Lite Apps |
-| Curated app library | ✅ 90+ apps, browsable by category | ❌ | ❌ | ✅ 100+ |
+| Curated app library | ✅ 1000+ apps, browsable by category | ❌ | ❌ | ✅ 100+ |
 | On-device page translation | ✅ | ✅ | ◐ cloud, via Google Translate | ❌ |
 | Reader mode | ✅ | ✅ | ✅ | ✅ Premium |
 | Top or bottom toolbar | ✅ | ✅ | ◐ bottom in portrait only | ✅ |
@@ -137,16 +137,16 @@ We welcome contributions! Here's how you can help:
 - [x] Edge-to-edge design
 - [x] Sending tabs and groups to other profiles
 - [x] QR scanning for opening URLs
+- [x] Better and more curated PWA suggestion interface
+- [x] Sync across devices
+- [x] Profile import/export
+- [x] Download management interface
 
 ### Coming Soon
 - [ ] Profile context passing
-- [ ] Better and more curated PWA suggestion interface
-- [ ] Sync across devices
-- [ ] Profile import/export
 - [ ] More customization options (never ends?)
 - [ ] Accessibility improvements
 - [ ] User js inspired by arkenfox, betterfox and co
-- [ ] Download management interface
 - [ ] New icon representing the project
 
 ## Support

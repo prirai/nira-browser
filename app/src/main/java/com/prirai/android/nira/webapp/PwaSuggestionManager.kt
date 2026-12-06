@@ -57,6 +57,15 @@ class PwaSuggestionManager(private val context: Context) {
 
     private val catalogue: List<PwaSuggestion> by lazy { bundled() }
 
+    init {
+        // Imports saved before a catalogue update can now duplicate bundled entries.
+        val catalogueUrls = catalogue.map { normalize(it.url) }.toSet()
+        val seen = mutableSetOf<String>()
+        val before = imported.size
+        imported.removeAll { normalize(it.url) in catalogueUrls || !seen.add(normalize(it.url)) }
+        if (imported.size != before) saveImported()
+    }
+
     companion object {
         const val CATEGORY_OTHER = "Other"
         const val CATEGORY_IMPORTED = "Imported"
@@ -240,9 +249,9 @@ class PwaSuggestionManager(private val context: Context) {
         val merged = base + hermit.filter {
             seen.add(normalize(it.url)) && seenHosts.add(hostOf(it.url)) && seenNames.add(nameKey(it.name))
         }
-        return merged + directory().filter {
+        return (merged + directory().filter {
             seen.add(normalize(it.url)) && seenHosts.add(hostOf(it.url)) && seenNames.add(nameKey(it.name))
-        }
+        }).distinctBy { normalize(it.url) }
     }
 
     /** pwa.directory apps already verified installable by Nira's importer, with categories. */
