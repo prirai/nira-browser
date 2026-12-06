@@ -106,6 +106,14 @@ internal class NiraBgPlayController(
                     current = findExistingInstall()
                     if (current != null) {
                         Log.i(tag, "nira-bg-play already installed from a previous session")
+                        if (current?.getMetadata()?.version != EXTENSION_VERSION) {
+                            // Stale bundled copy: drop it so reconcile installs the current assets.
+                            uninstall()
+                        } else {
+                            // A previous-session install has no host handler yet; without it
+                            // the extension never receives the allow-list and fails closed.
+                            NiraBgPlayAllowlistBridge.attach(current!!, allowlist, scope)
+                        }
                     }
                     // Mark the stale check done regardless of outcome.
                     // Even an onError callback counts as "we tried"; a
@@ -215,6 +223,7 @@ internal class NiraBgPlayController(
     }
 
     companion object {
+        const val EXTENSION_VERSION = "2.0.2"
         const val EXTENSION_ID = "nira-bg-play@prirai.android.nira"
         const val EXTENSION_URL = "resource://android/assets/extensions/nira-bg-play/"
     }

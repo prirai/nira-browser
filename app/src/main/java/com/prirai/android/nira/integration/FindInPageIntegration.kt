@@ -40,7 +40,7 @@ class FindInPageIntegration(
 
             view.visibility = View.VISIBLE
             (feature as FindInPageFeature).bind(tab)
-            view.layoutParams.height = toolbarInfo.toolbar.height
+            toolbarInfo.toolbar.height.takeIf { it > 0 }?.let { view.layoutParams.height = it }
             
             // Listen for keyboard insets to adjust position
             insetsListener = { insets ->
@@ -77,7 +77,7 @@ class FindInPageIntegration(
      * integration without having to spin up a hidden BrowserToolbar
      * just to satisfy a type bound. The only property we read off
      * `toolbar` is its measured [View.getHeight] (see
-     * [onLaunch]: `view.layoutParams.height = toolbarInfo.toolbar.height`),
+     * [onLaunch]: `toolbarInfo.toolbar.height.takeIf { it > 0 }?.let { view.layoutParams.height = it }`),
      * which every View exposes.
      */
     data class ToolbarInfo(

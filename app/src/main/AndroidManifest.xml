@@ -325,7 +325,8 @@
     <!-- WebApp Activity for PWAs - Fullscreen, no browser chrome -->
     <activity
             android:name=".webapp.WebAppActivity"
-            android:configChanges="orientation|screenSize|keyboard|keyboardHidden"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|smallestScreenSize|screenLayout"
+            android:supportsPictureInPicture="true"
             android:exported="true"
             android:launchMode="singleTop"
             android:excludeFromRecents="false"

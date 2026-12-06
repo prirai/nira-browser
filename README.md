@@ -41,14 +41,13 @@ How Nira compares with other Android browsers. Rows cover what sets browsers apa
 | Tab groups | ✅ group-aware tab bar and tab sheet | ✅ | ✅ | ❌ |
 | Install sites as standalone apps | ✅ | ✅ | ✅ | ✅ Lite Apps |
 | Curated app library | ✅ 90+ apps, browsable by category | ❌ | ❌ | ✅ 100+ |
-| Floating back, forward, share and extensions in installed apps | ✅ | ❌ | ❌ | ◐ sidebar quick settings |
 | On-device page translation | ✅ | ✅ | ◐ cloud, via Google Translate | ❌ |
 | Reader mode | ✅ | ✅ | ✅ | ✅ Premium |
 | Top or bottom toolbar | ✅ | ✅ | ◐ bottom in portrait only | ✅ |
 | Custom search engines | ✅ | ✅ | ◐ | ❌ |
 | Sync and send tab | ✅ Firefox Sync | ✅ | ✅ | ◐ manual backup (Premium) |
-| Feed notifications and web monitors | ❌ | ❌ | ❌ | ✅ |
-| Built-in AI assistant | ❌ | ✅ page summaries | ✅ Gemini, US only | ❌ |
+| Feed notifications and web monitors | ✅ | ❌ | ❌ | ✅ |
+| Built-in AI assistant | ✅ page summaries | ✅ page summaries | ✅ Gemini, US only | ❌ |
 | Maturity | alpha | stable | stable | stable |
 
 Sources: [Firefox for Android release notes](https://www.firefox.com/en-US/firefox/android/161.0/releasenotes/), [Firefox add-ons for Android](https://blog.mozilla.org/en/mozilla/new-extensions-youll-love-now-available-on-firefox-for-android/), [Chrome for Android help](https://support.google.com/chrome/answer/2364824?co=GENIE.Platform%3DAndroid), [Hermit features](https://hermit.chimbori.com/features) and [Hermit comparison](https://hermit.chimbori.com/features/compare). Spot something outdated? Open an issue or a pull request.

@@ -34,6 +34,22 @@ import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.feature.app.links.AppLinksFeature
 import mozilla.components.feature.search.SearchFeature
 import androidx.core.net.toUri
+import android.os.Build
+import android.view.ViewStub
+import androidx.core.view.OnApplyWindowInsetsListener
+import com.prirai.android.nira.addons.WebExtensionPromptFeature
+import com.prirai.android.nira.integration.FindInPageIntegration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import mozilla.components.browser.state.selector.findCustomTab
+import mozilla.components.feature.media.fullscreen.MediaSessionFullscreenFeature
+import mozilla.components.feature.session.FullScreenFeature
+import mozilla.components.feature.session.PictureInPictureFeature
+import mozilla.components.feature.session.SwipeRefreshFeature
+import mozilla.components.support.ktx.android.view.enterImmersiveMode
+import mozilla.components.support.ktx.android.view.exitImmersiveMode
+import mozilla.components.ui.widgets.VerticalSwipeRefreshLayout
+import mozilla.components.feature.addons.Addon
 
 /**
  * Fragment for displaying PWA content in fullscreen mode
@@ -70,6 +86,13 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
     private val downloadsFeature = ViewBoundFeatureWrapper<DownloadsFeature>()
     private val promptsFeature = ViewBoundFeatureWrapper<PromptFeature>()
     private val sitePermissionsFeature = ViewBoundFeatureWrapper<SitePermissionsFeature>()
+    private val fullScreenFeature = ViewBoundFeatureWrapper<FullScreenFeature>()
+    private val mediaFullscreenFeature = ViewBoundFeatureWrapper<MediaSessionFullscreenFeature>()
+    private val swipeRefreshFeature = ViewBoundFeatureWrapper<SwipeRefreshFeature>()
+    private val findInPageIntegration = ViewBoundFeatureWrapper<FindInPageIntegration>()
+    private val webExtensionPromptFeature = ViewBoundFeatureWrapper<WebExtensionPromptFeature>()
+    private var pipFeature: PictureInPictureFeature? = null
+    private var overlayView: View? = null
     private var storeTabId: String? = null
     private val overlayTabId = androidx.compose.runtime.mutableStateOf<String?>(null)
 
@@ -88,6 +111,7 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
 
         (view as ViewGroup).addView(
             androidx.compose.ui.platform.ComposeView(requireContext()).apply {
+                overlayView = this
                 setViewCompositionStrategy(
                     androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
                 )
@@ -105,6 +129,8 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
                             onShare = { url, title ->
                                 requireContext().share(url, title ?: "")
                             },
+                            onRefresh = { storeTabId?.let { requireContext().components.sessionUseCases.reload(it) } },
+                            onFindInPage = { findInPageIntegration.get()?.launch() },
                             onExtensions = {
                                 com.prirai.android.nira.addons.ExtensionsBottomSheetFragment.newInstance()
                                     .show(parentFragmentManager, com.prirai.android.nira.addons.ExtensionsBottomSheetFragment.TAG)
@@ -181,11 +207,6 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
         engineSession?.markActiveForWebExtensions(true)
     }
 
-    override fun onPause() {
-        engineSession?.markActiveForWebExtensions(false)
-        super.onPause()
-    }
-
     override fun onDestroyView() {
         super.onDestroyView()
         engineSession?.let {
@@ -225,8 +246,11 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
                 appContext,
                 store = components.store,
                 useCases = components.downloadsUseCases,
-                fragmentManager = childFragmentManager,
+                fragmentManager = parentFragmentManager,
                 shouldForwardToThirdParties = { UserPreferences(requireContext()).promptExternalDownloader },
+                customFirstPartyDownloadDialog = { state, duplicate, positive, negative, openFile ->
+                    com.prirai.android.nira.downloads.NiraDownloadPrompt.show(activity, state, duplicate, positive, negative, openFile)
+                },
                 downloadFileUtils = DefaultDownloadFileUtils(
                     context = appContext,
                     downloadLocation = {
@@ -286,7 +310,7 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
                 store = components.store,
                 customTabId = tabId,
                 tabsUseCases = components.tabsUseCases,
-                fragmentManager = childFragmentManager,
+                fragmentManager = parentFragmentManager,
                 fileUploadsDirCleaner = components.fileUploadsDirCleaner,
                 onNeedToRequestPermissions = { permissions ->
                     requestPermissions(permissions, REQUEST_CODE_PROMPT_PERMISSIONS)
@@ -296,16 +320,16 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
             view = view
         )
 
+        setupBrowserFeatures(view, tabId)
+
         sitePermissionsFeature.set(
             feature = SitePermissionsFeature(
                 context = requireContext(),
                 storage = components.permissionStorage,
-                fragmentManager = childFragmentManager,
+                fragmentManager = parentFragmentManager,
                 promptsStyling = SitePermissionsFeature.PromptsStyling(
                     gravity = Gravity.CENTER,
                     shouldWidthMatchParent = true,
-                    positiveButtonBackgroundColor = R.color.secondary_icon,
-                    positiveButtonTextColor = android.R.color.white
                 ),
                 dialogConfig = SitePermissionsFeature.DialogConfig(shouldPreselectDoNotAskAgain = true),
                 sessionId = tabId,
@@ -319,6 +343,118 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
             owner = viewLifecycleOwner,
             view = view
         )
+    }
+
+    private fun setupBrowserFeatures(view: View, tabId: String) {
+        val components = requireContext().components
+        val store = components.store
+
+        fullScreenFeature.set(
+            feature = FullScreenFeature(
+                store,
+                components.sessionUseCases,
+                tabId,
+                ::viewportFitChange,
+                ::fullScreenChanged,
+            ),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+
+        mediaFullscreenFeature.set(
+            feature = MediaSessionFullscreenFeature(requireActivity(), store, tabId),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+
+        pipFeature = PictureInPictureFeature(store = store, activity = requireActivity(), tabId = tabId)
+
+        val swipeRefresh = view.findViewById<VerticalSwipeRefreshLayout>(R.id.swipeRefresh)
+        swipeRefresh.isEnabled = UserPreferences(requireContext()).swipeToRefresh
+        if (swipeRefresh.isEnabled) {
+            swipeRefreshFeature.set(
+                feature = SwipeRefreshFeature(store, components.sessionUseCases.reload, swipeRefresh, {}, tabId),
+                owner = viewLifecycleOwner,
+                view = view
+            )
+        }
+
+        view.findViewById<ViewStub>(R.id.stubFindInPage)?.let { stub ->
+            findInPageIntegration.set(
+                feature = FindInPageIntegration(
+                    store = store,
+                    sessionId = tabId,
+                    stub = stub,
+                    engineView = engineView,
+                    toolbarInfo = FindInPageIntegration.ToolbarInfo(
+                        // Only its height is read, so size a detached view like the find bar.
+                        toolbar = View(requireContext()).apply {
+                            layout(0, 0, 0, resources.getDimensionPixelSize(R.dimen.browser_toolbar_height))
+                        },
+                        isToolbarDynamic = false,
+                        isToolbarPlacedAtTop = false,
+                    ),
+                    prepareLayout = {},
+                    restorePreviousLayout = {},
+                ),
+                owner = viewLifecycleOwner,
+                view = view
+            )
+        }
+
+        webExtensionPromptFeature.set(
+            feature = WebExtensionPromptFeature(
+                store = store,
+                provideAddons = {
+                    withContext(Dispatchers.IO) { components.addonManager.getAddons(allowCache = false) }
+                },
+                context = requireContext(),
+                fragmentManager = parentFragmentManager,
+                onLinkClicked = { url, _ -> openInCustomTab(url, profileId) },
+                view = view,
+            ),
+            owner = viewLifecycleOwner,
+            view = view
+        )
+    }
+
+    private fun viewportFitChange(layoutInDisplayCutoutMode: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            activity?.window?.let { window ->
+                window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = layoutInDisplayCutoutMode }
+            }
+        }
+    }
+
+    private fun fullScreenChanged(inFullScreen: Boolean) {
+        val activity = activity ?: return
+        if (inFullScreen) {
+            findInPageIntegration.onBackPressed()
+            activity.enterImmersiveMode(
+                setOnApplyWindowInsetsListener = { key: String, listener: OnApplyWindowInsetsListener ->
+                    engineView.addWindowInsetsListener(key, listener)
+                },
+            )
+        } else {
+            activity.exitImmersiveMode(
+                unregisterOnApplyWindowInsetsListener = engineView::removeWindowInsetsListener,
+            )
+        }
+        overlayView?.visibility = if (inFullScreen) View.GONE else View.VISIBLE
+    }
+
+    override fun onPictureInPictureModeChanged(enabled: Boolean) {
+        super.onPictureInPictureModeChanged(enabled)
+        pipFeature?.onPictureInPictureModeChanged(enabled)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        // Fragment-launched requests arrive here with the request code already decoded.
+        if (promptsFeature.get()?.onActivityResult(requestCode, data, resultCode) != true) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, data: Intent?, resultCode: Int): Boolean =
@@ -354,7 +490,12 @@ class WebAppFragment : Fragment(), EngineSession.Observer, mozilla.components.su
         canGoBack?.let { this.canGoBack = it }
     }
 
+    fun onHomePressed(): Boolean = pipFeature?.onHomePressed() ?: false
+
     fun handleBackPressed(): Boolean {
+        if (findInPageIntegration.onBackPressed()) return true
+        if (fullScreenFeature.onBackPressed()) return true
+        if (promptsFeature.onBackPressed()) return true
         // Check if we can go back in navigation history
         val session = engineSession ?: return false
         

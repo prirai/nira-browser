@@ -453,8 +453,6 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
                 promptsStyling = SitePermissionsFeature.PromptsStyling(
                     gravity = android.view.Gravity.CENTER,
                     shouldWidthMatchParent = true,
-                    positiveButtonBackgroundColor = accentHighContrastColor,
-                    positiveButtonTextColor = android.R.color.white
                 ),
                 // Pre-check "Remember decision for this site" so Allow/Deny
                 // persists by default. AC's default is false (unchecked),
@@ -496,6 +494,9 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
                 // purpose - matches ExternalAppBrowserFragment.kt.
                 fragmentManager = childFragmentManager,
                 shouldForwardToThirdParties = { UserPreferences(requireContext()).promptExternalDownloader },
+                customFirstPartyDownloadDialog = { state, duplicate, positive, negative, openFile ->
+                    com.prirai.android.nira.downloads.NiraDownloadPrompt.show(activity, state, duplicate, positive, negative, openFile)
+                },
                 onDownloadStopped = { download, id, status ->
                     debug("Download ID#$id $download with status $status is done.")
                 },

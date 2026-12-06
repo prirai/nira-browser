@@ -18,6 +18,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +51,8 @@ fun WebAppOverlay(
     onForward: () -> Unit,
     onShare: (url: String, title: String?) -> Unit,
     onExtensions: () -> Unit,
+    onRefresh: () -> Unit,
+    onFindInPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -123,6 +127,12 @@ fun WebAppOverlay(
                                 painter = painterResource(R.drawable.ios_share_24),
                                 contentDescription = stringResource(R.string.share),
                             )
+                        }
+                        IconButton(modifier = Modifier.size(40.dp), onClick = { expanded = false; onRefresh() }) {
+                            Icon(modifier = Modifier.size(20.dp), imageVector = Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
+                        }
+                        IconButton(modifier = Modifier.size(40.dp), onClick = { expanded = false; onFindInPage() }) {
+                            Icon(modifier = Modifier.size(20.dp), imageVector = Icons.Default.Search, contentDescription = stringResource(R.string.webapp_find_in_page))
                         }
                         IconButton(modifier = Modifier.size(40.dp), onClick = { expanded = false; onExtensions() }) {
                             Icon(modifier = Modifier.size(20.dp), imageVector = Icons.Default.Extension, contentDescription = stringResource(R.string.extensions))

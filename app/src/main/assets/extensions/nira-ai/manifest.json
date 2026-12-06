@@ -3,13 +3,13 @@
   "name": "Nira AI Page Text",
   "short_name": "NiraAI",
   "description": "Gives the Nira AI assistant the readable text of the page you are on. Nothing leaves the device unless you ask the assistant to summarize.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "browser_specific_settings": {
     "gecko": {
       "id": "nira-ai@prirai.android.nira"
     }
   },
-  "permissions": ["nativeMessaging"],
+  "permissions": ["nativeMessaging", "geckoViewAddons"],
   "background": {
     "scripts": ["background.js"],
     "persistent": true
