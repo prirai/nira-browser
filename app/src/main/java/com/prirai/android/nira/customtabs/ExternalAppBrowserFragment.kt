@@ -256,8 +256,6 @@ class ExternalAppBrowserFragment : Fragment(), UserInteractionHandler, ActivityR
                 promptsStyling = SitePermissionsFeature.PromptsStyling(
                     gravity = android.view.Gravity.CENTER,
                     shouldWidthMatchParent = true,
-                    positiveButtonBackgroundColor = com.prirai.android.nira.R.color.secondary_icon,
-                    positiveButtonTextColor = android.R.color.white
                 ),
                 // Mirrors BaseBrowserFragment#initializeUI: pre-check the
                 // "Remember decision for this site" box so the user's
@@ -346,6 +344,9 @@ class ExternalAppBrowserFragment : Fragment(), UserInteractionHandler, ActivityR
                 fragmentManager = childFragmentManager,
                 shouldForwardToThirdParties = {
                     UserPreferences(requireContext()).promptExternalDownloader
+                },
+                customFirstPartyDownloadDialog = { state, duplicate, positive, negative, openFile ->
+                    com.prirai.android.nira.downloads.NiraDownloadPrompt.show(activity, state, duplicate, positive, negative, openFile)
                 },
                 downloadFileUtils = mozilla.components.support.utils.DefaultDownloadFileUtils(
                     context = requireContext().applicationContext,

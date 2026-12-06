@@ -39,6 +39,11 @@ class WebAppActivity : AppCompatActivity() {
             notificationPermissionCallback = null
         }
 
+    override fun onUserLeaveHint() {
+        val fragment = supportFragmentManager.findFragmentById(R.id.webapp_container) as? WebAppFragment
+        if (fragment?.onHomePressed() != true) super.onUserLeaveHint()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -122,15 +127,6 @@ class WebAppActivity : AppCompatActivity() {
         // Lookup webapp by URL to get its profile via the shared singleton.
         val webApp = (components.webAppManager.getWebAppByUrl(url) ?: WebAppLinkRouter.match(this@WebAppActivity, url))
         webApp?.profileId ?: "default"
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        // File pickers launched by PromptFeature report back through here.
-        val fragment = supportFragmentManager.findFragmentById(R.id.webapp_container) as? WebAppFragment
-        if (fragment?.onActivityResult(requestCode, data, resultCode) == true) return
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onNewIntent(intent: Intent) {

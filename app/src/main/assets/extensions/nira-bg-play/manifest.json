@@ -3,7 +3,7 @@
   "name": "Nira Background Playback",
   "short_name": "NiraBgPlay",
   "description": "Keeps audio playing on allow-listed sites when the tab is backgrounded by neutralising the Page Visibility API and auto-resuming <video> pauses that are not user-initiated.",
-  "version": "2.0.0",
+  "version": "2.0.2",
   "browser_specific_settings": {
     "gecko": {
       "id": "nira-bg-play@prirai.android.nira"
@@ -11,6 +11,7 @@
   },
   "permissions": [
     "nativeMessaging",
+    "geckoViewAddons",
     "storage"
   ],
   "background": {

@@ -4,9 +4,25 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface">
 
-    <mozilla.components.browser.engine.gecko.GeckoEngineView
-        android:id="@+id/engineView"
+    <mozilla.components.ui.widgets.VerticalSwipeRefreshLayout
+        android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent">
+
+        <mozilla.components.browser.engine.gecko.GeckoEngineView
+            android:id="@+id/engineView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+    </mozilla.components.ui.widgets.VerticalSwipeRefreshLayout>
+
+    <ViewStub
+        android:id="@+id/stubFindInPage"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom"
+        android:elevation="16dp"
+        android:inflatedId="@+id/findInPageView"
+        android:layout="@layout/stub_find_in_page" />
 
 </FrameLayout>

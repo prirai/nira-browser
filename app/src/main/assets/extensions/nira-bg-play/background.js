@@ -16,6 +16,9 @@
   "use strict";
 
   var allowlist = new Set();
+  var markReady;
+  var ready = new Promise(function (r) { markReady = r; });
+  setTimeout(function () { markReady(); }, 1500);
 
   function normaliseOrigin(origin) {
     // Content scripts compute origin via window.location.origin which
@@ -46,6 +49,7 @@
     try {
       browser.storage.local.set({ allowlist: Array.from(allowlist) });
     } catch (e) { /* ignore */ }
+    markReady();
   }
 
   // Hydrate from the last-known storage.local value so a content
@@ -80,6 +84,6 @@
   browser.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     if (!message || message.type !== "nira:bgplay:isAllowed") return;
     var origin = normaliseOrigin(message.origin || "");
-    return Promise.resolve({ allowed: allowlist.has(origin) });
+    return ready.then(function () { return { allowed: allowlist.has(origin) }; });
   });
 })();

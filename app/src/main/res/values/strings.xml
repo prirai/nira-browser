@@ -1212,4 +1212,8 @@
     <string name="info_etp_fingerprinters">Blocks scripts that fingerprint your device</string>
     <string name="info_etp_social_tracking">Blocks social media tracking</string>
     <string name="info_etp_email_tracking">Blocks email tracking pixels</string>
+    <string name="download_prompt_title">Download file?</string>
+    <string name="download_prompt_download">Download</string>
+    <string name="download_prompt_duplicate">You already downloaded %1$s.</string>
+    <string name="webapp_find_in_page">Find in page</string>
 </resources>

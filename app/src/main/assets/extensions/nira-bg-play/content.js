@@ -49,7 +49,7 @@
 
   function timeout() {
     return new Promise(function (resolve) {
-      timeoutHandle = setTimeout(function () { resolve({ allowed: false }); }, 250);
+      timeoutHandle = setTimeout(function () { resolve({ allowed: false }); }, 3000);
     });
   }
 

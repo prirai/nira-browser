@@ -197,6 +197,10 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             }
         }
 
+        applicationScope.launch(Dispatchers.Main) {
+            runCatching { com.prirai.android.nira.downloads.DownloadNameBridge.install(components.engine) }
+        }
+
         applicationScope.launch(Dispatchers.IO) {
             runCatching { com.prirai.android.nira.feeds.FeedWorker.sync(this@BrowserApp) }
         }

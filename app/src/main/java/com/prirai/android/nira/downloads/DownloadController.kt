@@ -257,17 +257,8 @@ object DownloadController {
      * pre-dialog pipeline runs with a missing header.
      */
     private fun ensureFileName(context: Context, download: DownloadState): DownloadState {
-        if (!download.fileName.isNullOrBlank()) return download
-        val utils = DefaultDownloadFileUtils(
-            context = context.applicationContext,
-            downloadLocation = { download.directoryPath },
-        )
-        val guessed = utils.guessFileName(
-            contentDisposition = null,
-            url = download.url,
-            mimeType = download.contentType,
-        )
-        return download.copy(fileName = guessed)
+        val resolved = DownloadFileNamer.resolve(context, download)
+        return if (resolved.fileName == download.fileName) download else resolved
     }
 
     private fun startService(context: Context, service: Class<*>, downloadId: String) {
