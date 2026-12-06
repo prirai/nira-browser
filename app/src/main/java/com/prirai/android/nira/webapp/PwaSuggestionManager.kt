@@ -135,7 +135,7 @@ class PwaSuggestionManager(private val context: Context) {
             description = "Design and prototyping"
         ),
         PwaSuggestion(
-            url = "https://www.canva.com/",
+            url = "https://www.canva.in/",
             name = "Canva",
             description = "Graphic design platform"
         ),
