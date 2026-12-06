@@ -166,16 +166,16 @@ class SearchDialogFragment : AppCompatDialogFragment(), UserInteractionHandler {
             requireContext()
         }
         
-        return object : Dialog(dialogContext, this.theme) {
-            @Deprecated("Deprecated in Java")
-            override fun onBackPressed() {
-                // Call the fragment's UserInteractionHandler.onBackPressed() instead
-                if (!this@SearchDialogFragment.onBackPressed()) {
-                    // If fragment doesn't handle it, use default behavior
-                    @Suppress("DEPRECATION")
-                    super.onBackPressed()
+        // Back gestures bypass Dialog.onBackPressed, so route them through the dispatcher.
+        return androidx.activity.ComponentDialog(dialogContext, this.theme).also { dialog ->
+            dialog.onBackPressedDispatcher.addCallback(dialog, object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (!this@SearchDialogFragment.onBackPressed()) {
+                        isEnabled = false
+                        dialog.onBackPressedDispatcher.onBackPressed()
+                    }
                 }
-            }
+            })
         }
     }
 
