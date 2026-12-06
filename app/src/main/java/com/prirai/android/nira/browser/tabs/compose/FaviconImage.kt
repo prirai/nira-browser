@@ -18,8 +18,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mozilla.components.browser.state.state.TabSessionState
-import mozilla.components.browser.icons.IconRequest
-import com.prirai.android.nira.ext.components
+import com.prirai.android.nira.utils.FaviconLoader
 
 /**
  * FaviconImage Composable
@@ -64,7 +63,7 @@ fun FaviconImage(
     val context = LocalContext.current
     
     // Use produceState instead of LaunchedEffect + remember to handle lifecycle properly
-    val faviconBitmap by produceState<Bitmap?>(initialValue = tab.content.icon, tab.id, tab.content.icon, tab.content.url) {
+    val faviconBitmap by produceState<Bitmap?>(initialValue = tab.content.icon ?: FaviconLoader.getFromMemorySync(context, tab.content.url), tab.id, tab.content.icon, tab.content.url) {
         value = loadFavicon(tab, context)
     }
 
@@ -99,30 +98,8 @@ private suspend fun loadFavicon(tab: TabSessionState, context: android.content.C
             // Priority 1: Tab's existing icon (from GeckoView)
             tab.content.icon?.let { return@withContext it }
 
-            // Priority 2: BrowserIcons component (Mozilla's loader)
-            // This is the standard way to load icons in Android Components
-            val icons = context.components.icons
-
-            val iconRequest = IconRequest(
-                url = tab.content.url,
-                size = IconRequest.Size.DEFAULT,
-                resources = listOf(
-                    IconRequest.Resource(
-                        url = tab.content.url,
-                        type = IconRequest.Resource.Type.FAVICON
-                    )
-                )
-            )
-
-            val icon = icons.loadIcon(iconRequest).await()
-            return@withContext icon.bitmap
-
-            // Priority 3: FaviconCache (local cache)
-            val faviconCache = context.components.faviconCache
-            faviconCache.loadFavicon(tab.content.url)?.let { return@withContext it }
-
-            // Priority 4: Return null to show fallback
-            null
+            // Priority 2: our own persisted copy of a previously seen real icon
+            FaviconLoader.loadFavicon(context, tab.content.url)
         }
     } catch (e: Exception) {
         // Only log actual errors, not cancellations
@@ -147,7 +124,7 @@ fun FaviconImageFromUrl(
     val context = LocalContext.current
     
     // Use produceState for proper lifecycle handling
-    val faviconBitmap by produceState<Bitmap?>(initialValue = null, url) {
+    val faviconBitmap by produceState<Bitmap?>(initialValue = FaviconLoader.getFromMemorySync(context, url), url) {
         value = loadFaviconFromUrl(url, context)
     }
 
@@ -178,25 +155,7 @@ fun FaviconImageFromUrl(
 private suspend fun loadFaviconFromUrl(url: String, context: android.content.Context): Bitmap? {
     return try {
         withContext(Dispatchers.IO) {
-            val icons = context.components.icons
-
-            val iconRequest = IconRequest(
-                url = url,
-                size = IconRequest.Size.DEFAULT,
-                resources = listOf(
-                    IconRequest.Resource(
-                        url = url,
-                        type = IconRequest.Resource.Type.FAVICON
-                    )
-                )
-            )
-
-            val icon = icons.loadIcon(iconRequest).await()
-            return@withContext icon.bitmap
-
-            // Fallback to cache
-            val faviconCache = context.components.faviconCache
-            faviconCache.loadFavicon(url)
+            FaviconLoader.loadFavicon(context, url)
         }
     } catch (e: Exception) {
         // Only log actual errors, not cancellations

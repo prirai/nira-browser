@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import com.prirai.android.nira.ext.components
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import mozilla.components.browser.icons.Icon
 import mozilla.components.browser.icons.IconRequest
 import mozilla.components.support.base.log.logger.Logger
 
@@ -65,31 +66,15 @@ object FaviconLoader {
                     return@withContext it
                 }
 
-                val iconRequest = IconRequest(
-                    url = url,
-                    size = IconRequest.Size.DEFAULT,
-                    resources = listOf(
-                        IconRequest.Resource(
-                            url = url,
-                            type = IconRequest.Resource.Type.FAVICON
-                        ),
-                        IconRequest.Resource(
-                            url = url,
-                            type = IconRequest.Resource.Type.APPLE_TOUCH_ICON
-                        ),
-                        IconRequest.Resource(
-                            url = url,
-                            type = IconRequest.Resource.Type.IMAGE_SRC
-                        )
-                    )
-                )
-
-                val icon = context.components.icons.loadIcon(iconRequest).await()
+                // A plain request lets BrowserIcons use its own host-keyed
+                // caches and scrape the page for the real icon URL.
+                val icon = context.components.icons.loadIcon(IconRequest(url)).await()
                 val bitmap = icon.bitmap
-                // BrowserIcons always returns a bitmap (may be a generated
-                // placeholder). Cache it so subsequent lookups hit the fast
-                // path in FaviconCache.
-                cache.saveFaviconSync(url, bitmap)
+                // Generated letter tiles are placeholders; caching them would
+                // shadow the real icon once it becomes available.
+                if (icon.source != Icon.Source.GENERATOR) {
+                    cache.saveFaviconSync(url, bitmap)
+                }
                 bitmap
             } catch (e: Exception) {
                 logger.warn("Favicon load failed for $url", e)
