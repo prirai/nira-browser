@@ -57,15 +57,6 @@ class PwaSuggestionManager(private val context: Context) {
 
     private val catalogue: List<PwaSuggestion> by lazy { bundled() }
 
-    init {
-        // Imports saved before a catalogue update can now duplicate bundled entries.
-        val catalogueUrls = catalogue.map { normalize(it.url) }.toSet()
-        val seen = mutableSetOf<String>()
-        val before = imported.size
-        imported.removeAll { normalize(it.url) in catalogueUrls || !seen.add(normalize(it.url)) }
-        if (imported.size != before) saveImported()
-    }
-
     companion object {
         const val CATEGORY_OTHER = "Other"
         const val CATEGORY_IMPORTED = "Imported"
@@ -215,6 +206,15 @@ class PwaSuggestionManager(private val context: Context) {
         "Ecosia" to "Productivity", "Duolingo" to "Education",
         "Chess.com" to "Games", "Lichess" to "Games", "GeoGuessr" to "Games", "Monkeytype" to "Games",
     )
+
+    init {
+        // Imports saved before a catalogue update can now duplicate bundled entries.
+        val catalogueUrls = catalogue.map { normalize(it.url) }.toSet()
+        val seen = mutableSetOf<String>()
+        val before = imported.size
+        imported.removeAll { normalize(it.url) in catalogueUrls || !seen.add(normalize(it.url)) }
+        if (imported.size != before) saveImported()
+    }
 
     private fun bundled(): List<PwaSuggestion> {
         val hermit = try {
