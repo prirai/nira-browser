@@ -26,8 +26,8 @@ android {
         minSdkVersion 27
         targetSdkVersion 37
         // Increment by 4 with each update, by 1 with each fix
-        versionCode = 100
-        versionName = "0.6.13"
+        versionCode = 101
+        versionName = "0.6.14"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
