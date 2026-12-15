@@ -97,6 +97,31 @@ class NiraWebPush private constructor(context: Context) : WebPushDelegate {
             onSubscription(null)
             return
         }
+        subscribe(scope, key, onSubscription)
+    }
+
+    /** Receives messages for a subscription owned by the app itself rather than a web page. */
+    interface InternalSubscriber {
+        fun onMessage(payload: ByteArray)
+
+        /** The server dropped the subscription; subscribe again. */
+        fun onSubscriptionLost()
+    }
+
+    private val internalSubscribers = java.util.concurrent.ConcurrentHashMap<String, InternalSubscriber>()
+
+    /** Subscribes without a VAPID key (e.g. Firefox Account push) and routes its messages to [subscriber]. */
+    fun subscribeInternal(scope: String, subscriber: InternalSubscriber, onSubscription: (WebPushSubscription?) -> Unit) {
+        internalSubscribers[scope] = subscriber
+        subscribe(scope, ByteArray(0), onSubscription)
+    }
+
+    fun unsubscribeInternal(scope: String) {
+        internalSubscribers.remove(scope)
+        onUnsubscribe(scope) {}
+    }
+
+    private fun subscribe(scope: String, key: ByteArray, onSubscription: (WebPushSubscription?) -> Unit) {
         val existing = synchronized(lock) { subs.values.firstOrNull { it.scope == scope } }
         if (existing != null && existing.appServerKey.contentEquals(key)) {
             onSubscription(existing.toSubscription())
@@ -222,7 +247,9 @@ class NiraWebPush private constructor(context: Context) : WebPushDelegate {
                     // Server forgot us: every subscription is gone, let sites resubscribe.
                     val dropped = synchronized(lock) { subs.values.toList().also { subs.clear() } }
                     save()
-                    main.post { dropped.forEach { handler?.onSubscriptionChanged(it.scope) } }
+                    main.post {
+                        dropped.forEach { internalSubscribers[it.scope]?.onSubscriptionLost() ?: handler?.onSubscriptionChanged(it.scope) }
+                    }
                 }
                 prefs.edit().putString(KEY_UAID, uaid).apply()
                 synchronized(lock) {
@@ -248,7 +275,10 @@ class NiraWebPush private constructor(context: Context) : WebPushDelegate {
                             null
                         }
                     }
-                    main.post { handler?.onPushMessage(sub.scope, payload ?: ByteArray(0)) }
+                    main.post {
+                        val data = payload ?: ByteArray(0)
+                        internalSubscribers[sub.scope]?.onMessage(data) ?: handler?.onPushMessage(sub.scope, data)
+                    }
                 }
                 val ack = JSONObject().put("channelID", id).put("version", json.optString("version")).put("code", 100)
                 ws.send(JSONObject().put("messageType", "ack").put("updates", JSONArray().put(ack)).toString())

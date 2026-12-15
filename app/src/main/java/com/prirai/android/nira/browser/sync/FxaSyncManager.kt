@@ -28,6 +28,8 @@ import mozilla.components.concept.sync.AuthType
 import mozilla.components.concept.sync.DeviceCapability
 import mozilla.components.concept.sync.DeviceCommandIncoming
 import mozilla.components.concept.sync.DeviceConfig
+import mozilla.components.concept.sync.DevicePushSubscription
+import com.prirai.android.nira.push.NiraWebPush
 import mozilla.components.concept.sync.DeviceType
 import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.concept.sync.Profile
@@ -58,6 +60,8 @@ class FxaSyncManager private constructor(private val context: Context) {
         @Volatile var webChannelExtension: mozilla.components.concept.engine.webextension.WebExtension? = null
 
         /** Debug info from the last finishAuthentication attempt. */
+        private const val PUSH_SCOPE = "nira:fxa-push"
+
         @Volatile var lastAuthDebugInfo: String? = null
         @Volatile var lastAuthTimestamp: Long = 0L
 
@@ -128,6 +132,7 @@ class FxaSyncManager private constructor(private val context: Context) {
         override fun onReady(authenticatedAccount: OAuthAccount?) {
             _isSignedIn.value = authenticatedAccount != null
             if (authenticatedAccount != null) {
+                registerPush()
                 scope.launch {
                     _accountEmail.value = accountManager.accountProfile()?.email
                     // Auto-sync on restart so previously synced data is available
@@ -139,6 +144,7 @@ class FxaSyncManager private constructor(private val context: Context) {
         override fun onAuthenticated(account: OAuthAccount, authType: AuthType) {
             _isSignedIn.value = true
             _syncError.value = null
+            registerPush()
             scope.launch {
                 val profile = accountManager.accountProfile()
                 _accountEmail.value = profile?.email
@@ -150,6 +156,7 @@ class FxaSyncManager private constructor(private val context: Context) {
         }
 
         override fun onLoggedOut() {
+            NiraWebPush.getInstance(context).unsubscribeInternal(PUSH_SCOPE)
             _isSignedIn.value = false
             _accountEmail.value = null
             _lastSyncTime.value = null
@@ -165,6 +172,35 @@ class FxaSyncManager private constructor(private val context: Context) {
             _syncError.value = "Authentication problem — please sign in again."
         }
     }
+
+    /**
+     * Registers Nira's autopush channel with the account so other devices' Send Tab commands
+     * arrive immediately instead of waiting for the next sync poll (what Fenix's
+     * FxaPushSupportFeature does, over [NiraWebPush] since Nira has no FCM).
+     */
+    private fun registerPush() {
+        val subscriber = object : NiraWebPush.InternalSubscriber {
+            override fun onMessage(payload: ByteArray) {
+                scope.launch {
+                    accountManager.authenticatedAccount()?.deviceConstellation()
+                        ?.processRawEvent(String(payload, Charsets.UTF_8))
+                }
+            }
+
+            override fun onSubscriptionLost() = registerPush()
+        }
+        NiraWebPush.getInstance(context).subscribeInternal(PUSH_SCOPE, subscriber) { sub ->
+            if (sub == null) return@subscribeInternal
+            scope.launch {
+                accountManager.authenticatedAccount()?.deviceConstellation()?.setDevicePushSubscription(
+                    DevicePushSubscription(sub.endpoint, b64(sub.publicKey), b64(sub.authSecret)),
+                )
+            }
+        }
+    }
+
+    private fun b64(bytes: ByteArray) =
+        android.util.Base64.encodeToString(bytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
 
     private val accountEventsObserver = object : AccountEventsObserver {
         override fun onEvents(events: List<AccountEvent>) {
