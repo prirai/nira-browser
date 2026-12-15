@@ -154,7 +154,7 @@ Always filter queries by `contextId`. The default profile must accept both `null
 - The tab count is a badge on the address bar's browser-actions (index 0, left of the chevron), built by `UnifiedToolbar.addTabCountBadgeToAddressBar()`; its filter must include `contextId == null` (default profile) tabs.
 
 ### GeckoView / engine caveats
-- `privacy.resistFingerprinting` (hardening default in `components/UserJsPreferences.kt`) **forces content `prefers-color-scheme: light`** — the "Web theme" setting cannot reach pages while it is on. Accepted trade-off; documented inline. Do not re-investigate.
+- `privacy.resistFingerprinting` (if set in `assets/user.js`, applied by `components/UserJsManager.kt`) **forces content `prefers-color-scheme: light`** — the "Web theme" setting cannot reach pages while it is on. Accepted trade-off; documented inline. Do not re-investigate.
 - AC `BrowserStore.dispatch` reduces state **synchronously** — reading `store.state` right after dispatch is safe.
 - Trust `canGoBack`/`canGoForward` (engine-maintained) over `HistoryState` indexes (stale until flushed).
 - Long-press on the Android back **gesture** is impossible (system-owned) — the tab-history sheet is only reachable from visible buttons.
@@ -196,7 +196,7 @@ Always filter queries by `contextId`. The default profile must accept both `null
 - **README:** the feature list is a comparison table (Nira, Firefox, Chrome, Hermit); keep rows fair, source them, and mark undocumented cells as no.
 
 ### Releases (automated by `.github/workflows/apk-release.yml`)
-- Bump `versionCode`/`versionName` in `app/build.gradle` → commit `Release vX.Y.Z` → **lightweight** tag → `git push origin main vX.Y.Z`. CI builds signed APKs from the tag and publishes the GitHub release with ABI assets (arm64=1xxx, armeabi-v7a=2xxx, x86_64=base). The in-app updater reads GitHub releases — no manual APK uploads.
+- Bump `versionCode`/`versionName` in `app/build.gradle` → commit `Release vX.Y.Z` → **lightweight** tag → `git push origin main vX.Y.Z`. CI builds signed APKs from the tag and publishes the GitHub release with ABI assets (arm64=1xxx, armeabi-v7a=2xxx, x86_64=base). No manual APK uploads.
 
 ### Database schema changes
 Room migrations are required for any schema change. Ask before modifying entity classes.

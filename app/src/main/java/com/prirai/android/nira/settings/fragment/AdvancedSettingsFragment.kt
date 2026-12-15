@@ -48,6 +48,10 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
         uri?.let { handleXpiFileSelection(it) }
     }
 
+    private val pickUserJs = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        uri?.let { UserJsImportDialogFragment.show(parentFragmentManager, it) }
+    }
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, s: String?) {
         addPreferencesFromResource(R.xml.preferences_advanced)
 
@@ -59,6 +63,22 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             UserPreferences(
                 requireContext()
             ).customAddonCollection
+
+        switchPreference(
+            preference = getString(R.string.key_keep_suggested_prefs),
+            isChecked = UserPreferences(requireContext()).keepSuggestedPrefs,
+        ) {
+            UserPreferences(requireContext()).keepSuggestedPrefs = it
+            Toast.makeText(context, R.string.gecko_prefs_restart, Toast.LENGTH_LONG).show()
+        }
+        clickablePreference(
+            preference = getString(R.string.key_gecko_prefs_import),
+            onClick = { pickUserJs.launch("*/*") }
+        )
+        clickablePreference(
+            preference = getString(R.string.key_gecko_prefs_manage),
+            onClick = { UserJsManageDialogFragment.show(parentFragmentManager) }
+        )
 
         clickablePreference(
             preference = resources.getString(R.string.key_sideload_xpi),

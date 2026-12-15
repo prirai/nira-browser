@@ -697,7 +697,7 @@ open class Components(private val applicationContext: Context) {
     private val runtime by lazy {
         val builder = GeckoRuntimeSettings.Builder()
 
-        UserJsPreferences.applyTo(applicationContext, builder)
+        UserJsManager.applyTo(applicationContext, builder)
 
         val runtimeSettings = builder
             .aboutConfigEnabled(true)
@@ -707,7 +707,7 @@ open class Components(private val applicationContext: Context) {
             .contentBlocking(trackingPolicy.toContentBlockingSetting())
             .build()
 
-        UserJsPreferences.applyTypedSettings(applicationContext, runtimeSettings)
+        UserJsManager.applyTypedSettings(applicationContext, runtimeSettings)
 
         runtimeSettings.contentBlocking.setSafeBrowsing(safeBrowsingPolicy)
 

@@ -330,15 +330,6 @@
 <string name="block_trackers_cookies">Block trackers and third-party cookies</string>
 <string name="warn_dangerous_sites">Warn about dangerous sites</string>
 <string name="show_suggestions_as_you_type">Show suggestions as you type</string>
-<string name="stay_up_to_date">Stay up to date</string>
-<string name="nira_check_github">Nira can check GitHub for new releases</string>
-<string name="update_bullet_wifi">Checks once a day on Wi-Fi only.</string>
-<string name="update_bullet_metadata">Only version metadata is fetched - no telemetry.</string>
-<string name="update_bullet_decide">You decide whether to install when a release is offered.</string>
-<string name="update_bullet_off">You can turn this off any time in Settings -> About.</string>
-<string name="check_for_updates">Check for updates</string>
-<string name="updates_on_subtitle">Nira will offer new releases when they land</string>
-<string name="updates_off_subtitle">Off - you can enable this later in Settings</string>
 <string name="you_re_all_set">You\'re all set!</string>
 <string name="here_s_what_configured">Here\'s what you configured</string>
 <string name="theme_label">Theme</string>
@@ -456,46 +447,7 @@
         name="settings_about_explain"
     >App version, open source licenses…</string>
 
-  <!-- Auto-updater (release-only; see `com.prirai.android.nira.update`). -->
-  <string name="settings_updates">Updates</string>
-  <string name="settings_update_checks_enabled_title">Check for updates</string>
-  <string
-        name="settings_update_checks_enabled_summary"
-    >Check GitHub for new Nira releases once a day on Wi-Fi.</string>
-  <string name="settings_update_check_now_title">Check for updates now</string>
-  <string
-        name="settings_update_check_now_summary"
-    >Run an immediate check without waiting for the next scheduled tick.</string>
-  <string name="settings_update_last_check_title">Last checked</string>
-  <string name="settings_update_last_check_never">Never</string>
-  <string name="settings_update_check_in_progress">Checking for updates…</string>
-  <string name="settings_update_check_up_to_date">You are on the latest release</string>
-  <string name="settings_update_check_available">A newer release is available</string>
-  <string name="settings_update_check_error">Could not reach GitHub right now</string>
-  <string
-        name="settings_update_check_unsupported"
-    >No update is published for this device\'s architecture</string>
 
-  <!-- Update bottom sheet (shown by BrowserActivity when the periodic
-       worker has written a pending manifest; see
-       UpdateAvailableBottomSheet.kt). -->
-  <string name="update_sheet_title">A new Nira release is available</string>
-  <string name="update_sheet_release_notes_label">Release notes</string>
-  <string
-        name="update_sheet_no_release_notes"
-    >(No release notes were published for this version.)</string>
-  <string name="update_sheet_install">Install</string>
-  <string name="update_sheet_later">Later</string>
-  <string name="update_sheet_skip_this_version">Skip this version</string>
-  <string name="update_sheet_status_starting">Starting download…</string>
-  <string name="update_sheet_status_downloading">Downloading… %1$d%%</string>
-  <string name="update_sheet_status_installing">Opening installer…</string>
-  <string
-        name="update_sheet_status_install_failed"
-    >Could not open the system installer</string>
-  <string
-        name="update_sheet_status_download_error"
-    >Download failed: %1$s</string>
 
     <string name="javascript_enabled">Enable JavaScript</string>
 
@@ -642,6 +594,37 @@
     >Swap bookmark and tab drawers</string>
   <string name="stack_items_reverse">Stack items from bottom of drawer</string>
 
+    <string name="gecko_prefs_category">Gecko preferences (user.js)</string>
+    <string name="keep_suggested_prefs">Keep suggested prefs as base</string>
+    <string name="keep_suggested_prefs_info">Prefs are taken from the arkenfox and betterfox projects and various online forums to give you the best experience.</string>
+    <string name="gecko_prefs_import_title">Upload user.js</string>
+    <string name="gecko_prefs_import_summary">Add your own preferences for one or more profiles</string>
+    <string name="gecko_prefs_manage_title">Custom user.js per profile</string>
+    <string name="gecko_prefs_manage_summary">See and remove the preferences you added</string>
+    <string name="gecko_prefs_restart">Restart Nira to apply Gecko preference changes.</string>
+    <string name="gecko_prefs_profile_restart">This profile uses different Gecko preferences. Restart Nira to apply them.</string>
+    <string name="key_keep_suggested_prefs" translatable="false">keep_suggested_prefs</string>
+    <string name="key_gecko_prefs_import" translatable="false">gecko_prefs_import</string>
+    <string name="key_gecko_prefs_manage" translatable="false">gecko_prefs_manage</string>
+    <string name="gecko_import_failed">Could not read this file: %1$s</string>
+    <string name="gecko_import_summary">%1$d new · %2$d to review · %3$d already suggested</string>
+    <string name="gecko_import_profiles">Apply to profiles</string>
+    <string name="gecko_import_conflicts">Conflicts (%1$d)</string>
+    <string name="gecko_import_conflicts_help">These differ from the suggested prefs or appear more than once in your file. Pick the value to use for each.</string>
+    <string name="gecko_import_conflicts_help_repeated">These keys appear more than once in your file. Pick the value to use for each.</string>
+    <string name="gecko_import_keep_suggested_all">Keep suggested for all</string>
+    <string name="gecko_import_use_mine_all">Use mine for all</string>
+    <string name="gecko_import_suggested">Suggested: %1$s</string>
+    <string name="gecko_import_yours">Yours: %1$s</string>
+    <string name="gecko_import_earlier">Earlier: %1$s</string>
+    <string name="gecko_import_additions">Additions (%1$d)</string>
+    <string name="gecko_import_show">Show</string>
+    <string name="gecko_import_hide">Hide</string>
+    <string name="gecko_import_apply">Apply</string>
+    <string name="gecko_import_saved">Saved %1$d prefs for %2$d profile(s). Restart Nira to apply.</string>
+    <string name="gecko_manage_empty">No profile has custom preferences yet.</string>
+    <string name="gecko_manage_count">%1$d prefs</string>
+    <string name="gecko_manage_remove">Remove</string>
     <string name="load_xpi_link">Sideload XPI link</string>
   <string name="load_xpi_file">Upload XPI file</string>
   <string

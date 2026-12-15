@@ -298,7 +298,7 @@ suspend fun getData() = withContext(Dispatchers.IO) {
 - Browser overflow menu: `components/menu/Material3BrowserMenu.kt` — Compose rendering behind the same presentation API, hosted per the content-view pattern above (scrim + back callback).
 
 ### GeckoView / Engine Gotchas
-- ⚠️ `privacy.resistFingerprinting` is now a **user setting, default OFF** (`resistFingerprinting` pref, Advanced > Security; `components/UserJsPreferences.kt` gates both the config-file pref and typed setters on it; takes effect on restart). While enabled it **forces content `prefers-color-scheme: light`** by design (bug 1535189) and can break image uploads — the "Web theme" setting drives the engine's `preferredColorScheme` correctly, but pages cannot react while RFP is on. If a user reports forced light theme or broken uploads, check this toggle first.
+- ⚠️ Gecko prefs come from `assets/user.js` (a standard Mozilla user.js), installed into the Gecko profile dir by `components/UserJsManager.kt` before the runtime starts (`-profile` arg). Users can import their own file or reset it in Advanced; changes apply on restart. The in-app RFP switch only drives the typed fingerprinting-protection setters; `privacy.resistFingerprinting` itself is whatever user.js says.
 - AC `BrowserStore.dispatch` reduces state **synchronously** on the calling thread — reading `store.state` right after dispatch is safe (e.g. selectedTabId after `addTab(selectTab = true)`); engine side-effects are serialized in dispatch order.
 - The engine reports `canGoBack`/`canGoForward` reliably on every navigation; `HistoryState` indexes do **not** stay as current (see the flush note under Tab History). Use flags as truthiness signals, not history indexes.
 - `GeckoRuntimeSettings.writeToParcel` does **not** serialize `mPreferredColorScheme` to child processes — live `setPreferredColorScheme` changes reach content only via the LookAndFeel refresh push (`onDeviceChanged` → `NotifyChangedAllWindows`), not via the settings parcel.
@@ -373,7 +373,7 @@ To cut a release (see `v0.5.15`/`v0.5.16` for the exact shape):
 3. Create a **lightweight** tag on that commit: `git tag vX.Y.Z`.
 4. `git push origin main vX.Y.Z` — the workflow's `release` job checks out the **tag**, builds signed APKs (keystore from repo secrets) and publishes the GitHub release ("Release {tag}", "Automated release build") with the three ABI APK assets.
 
-The in-app updater (`update/UpdateChecker.kt`) reads GitHub releases and matches ABI + versionCode — a release is only discoverable once CI has attached the APKs. Dependent PRs must target their base branch (e.g. PR #121 targeted `feat/auto-update`) and be retargeted to `main` after the base merges.
+Nira has no in-app updater; users update by installing the new release APK from GitHub.
 
 ## When to Ask for Clarification
 

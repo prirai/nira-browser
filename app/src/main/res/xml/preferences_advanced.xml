@@ -13,6 +13,30 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/gecko_prefs_category">
+
+        <com.prirai.android.nira.settings.InfoSwitchPreference
+            app:key="@string/key_keep_suggested_prefs"
+            app:title="@string/keep_suggested_prefs"
+            app:infoText="@string/keep_suggested_prefs_info"
+            app:singleLineTitle="false"
+            app:defaultValue="true" />
+
+        <Preference
+            app:key="@string/key_gecko_prefs_import"
+            app:title="@string/gecko_prefs_import_title"
+            app:summary="@string/gecko_prefs_import_summary"
+            app:icon="@drawable/ic_baseline_folder"
+            app:singleLineTitle="false" />
+
+        <Preference
+            app:key="@string/key_gecko_prefs_manage"
+            app:title="@string/gecko_prefs_manage_title"
+            app:summary="@string/gecko_prefs_manage_summary"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="Security">
 
         <com.prirai.android.nira.settings.MaterialSwitchPreference
