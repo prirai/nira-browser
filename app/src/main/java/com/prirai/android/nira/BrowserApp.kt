@@ -124,7 +124,7 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
         // thread with a `by lazy` SYNCHRONIZED latch for correctness; that
         // crashed on launch because `by lazy` runs its init block on
         // whichever thread first forces the lazy, not on Main. The whole
-        // engine chain (runtime, UserJsPreferences disk write,
+        // engine chain (runtime, UserJsManager disk write,
         // WebCompatFeature.install) therefore has to happen on Main.
         //
         // warmUp() itself is a cheap "run some pre-warm tasks on Gecko
@@ -182,12 +182,6 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
         // launch). bootstrapStore is idempotent, so this is safe even if
         // some future caller forces components.store earlier.
         components.bootstrapStore()
-
-        applicationScope.launch(Dispatchers.IO) {
-            com.prirai.android.nira.update.UpdateDownloader.cleanInstalled(
-                this@BrowserApp, BuildConfig.VERSION_NAME
-            )
-        }
 
         // Initialize web extensions - MUST run on Main thread due to GeckoView Handler requirements
         applicationScope.launch(Dispatchers.Main) {
@@ -269,16 +263,6 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             } catch (e: Exception) {
                 android.util.Log.w("NiraBgPlay", "controller setup exception", e)
             }
-        }
-
-        // Auto-updater: idempotent reconcile between the user pref
-        // and the WorkManager periodic request. ensureScheduled is a
-        // no-op on debug builds and on opted-out installs, so this
-        // call is cheap unconditionally.
-        try {
-            com.prirai.android.nira.update.UpdateScheduler.ensureScheduled(this@BrowserApp)
-        } catch (t: Throwable) {
-            android.util.Log.w("NiraUpdate", "UpdateScheduler.ensureScheduled failed", t)
         }
 
         com.prirai.android.nira.webapp.PwaIconFetcher.init(this)
