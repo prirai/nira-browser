@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.prirai.android.nira.R
 import com.prirai.android.nira.ui.components.NiraCardRow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -179,8 +180,8 @@ private fun SuggestionCardRow(
  * render their results immediately instead of waiting for the slowest
  * group - network search suggestions - which previously gated the whole
  * list behind its round-trip and made typing feel laggy. All async blocks
- * run inside the caller's (main) coroutine context, so the completed map
- * needs no synchronization.
+ * per group run in the caller's (main) context, so the completed map
+ * needs no synchronization; only the provider queries use a background dispatcher.
  */
 private suspend fun fetchSections(
     text: String,
@@ -207,7 +208,9 @@ private suspend fun fetchSections(
         async {
             val suggestions = group.providers
                 .map { provider ->
-                    async {
+                    // Providers (history/bookmark DB reads, network) run off
+                    // the main thread so they never compete with typing.
+                    async(Dispatchers.Default) {
                         provider.onInputChanged(text).filterIsInstance<Suggestion>()
                     }
                 }

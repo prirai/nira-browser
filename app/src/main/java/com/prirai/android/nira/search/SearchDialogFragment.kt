@@ -590,6 +590,10 @@ private fun SearchActionsRow(
     showShortcuts: Boolean,
     onShortcutsClick: () -> Unit,
 ) {
+    // Nothing to offer (the QR scanner moved to the main menu), so render
+    // no row at all instead of an empty strip above the address bar.
+    if (!shortcutsAvailable) return
+
     Surface(
         color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth(),

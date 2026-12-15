@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.AbstractComposeView
 import com.prirai.android.nira.preferences.UserPreferences
 import com.prirai.android.nira.ui.theme.NiraTheme
@@ -29,7 +30,7 @@ class AwesomeBarWrapper @JvmOverloads constructor(
             return
         }
 
-        val prefs = UserPreferences(context)
+        val prefs = remember { UserPreferences(context) }
         NiraTheme(
             amoledMode = prefs.amoledMode,
             dynamicColor = prefs.dynamicColors
