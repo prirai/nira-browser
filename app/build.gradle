@@ -54,9 +54,12 @@ android {
 
     flavorDimensions = ["abi"]
 
+    // Play app bundles do their own ABI splitting; AGP rejects bundling with ABI splits on.
+    def buildingBundle = gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
+
     splits {
         abi {
-            enable = true
+            enable = !buildingBundle
             reset()
             include 'arm64-v8a', 'armeabi-v7a', 'x86_64'
             universalApk = false
