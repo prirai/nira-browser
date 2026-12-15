@@ -70,8 +70,7 @@ open class BrowserActivity : LocaleAwareAppCompatActivity(), ComponentCallbacks2
 
     private val externalSourceIntentProcessors by lazy {
         listOf(
-            OpenBrowserIntentProcessor(this, ::getIntentSessionId),
-            OpenSpecificTabIntentProcessor(this)
+            OpenBrowserIntentProcessor(this, ::getIntentSessionId)
         )
     }
 

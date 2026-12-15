@@ -408,13 +408,13 @@ open class Components(private val applicationContext: Context) {
                                 service = remoteSettingsService,
                             ),
                         ),
-                        RecordingDevicesMiddleware(applicationContext, notificationsDelegate),
+                        RecordingDevicesMiddleware(applicationContext, notificationsDelegate, applicationScope),
                         // NIRA: Throttle high-frequency media-session churn from YouTube
                         // et al. that would otherwise cause AC's AudioFocus.request() to
                         // fire multiple times in quick succession and trigger an
                         // AUDIOFOCUS_REQUEST_DELAYED -> controller.pause() cycle.
                         com.prirai.android.nira.middleware.MediaSessionThrottleMiddleware(),
-                        PromptMiddleware(),
+                        PromptMiddleware(applicationScope),
                         LastAccessMiddleware(),
                         RecentlyClosedMiddleware(
                             lazy<RecentlyClosedMiddleware.Storage> { recentlyClosedTabsStorage },
