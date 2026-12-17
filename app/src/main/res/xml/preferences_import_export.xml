@@ -1,47 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Reorganized Import/Export Settings - Material 3 with Grouped Actions -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <PreferenceCategory android:title="@string/backup_bookmarks">
-        
+    <PreferenceCategory android:title="@string/ie_import">
+
         <Preference
-            android:key="@string/key_import_bookmarks"
-            android:icon="@drawable/ic_baseline_download_24"
+            android:key="import_backup"
+            android:layout="@layout/preference_highlight_material3"
+            android:icon="@drawable/mozac_ic_save_file_24"
             android:singleLineTitle="false"
-            android:title="@string/import_backup"/>
-            
+            android:summary="@string/ie_backup_summary"
+            android:title="@string/ie_backup" />
+
         <Preference
-            android:key="@string/key_export_bookmarks"
-            android:icon="@drawable/ic_baseline_upload_24"
+            android:key="import_bookmarks"
+            android:icon="@drawable/mozac_ic_bookmark_24"
             android:singleLineTitle="false"
-            android:title="@string/export_bookmarks"/>
-            
+            android:summary="@string/ie_bookmarks_import_summary"
+            android:title="@string/ie_bookmarks" />
+
         <Preference
-            android:key="@string/key_clear_bookmarks"
+            android:key="import_settings"
+            android:icon="@drawable/mozac_ic_settings_24"
             android:singleLineTitle="false"
-            android:title="@string/clear_bookmarks"/>
-            
+            android:summary="@string/ie_settings_summary"
+            android:title="@string/ie_settings" />
+
+        <Preference
+            android:key="import_profile"
+            android:icon="@drawable/mozac_ic_avatar_circle_24"
+            android:singleLineTitle="false"
+            android:summary="@string/ie_profile_summary"
+            android:title="@string/ie_profile" />
+
+        <Preference
+            android:key="import_webapps"
+            android:icon="@drawable/mozac_ic_globe_24"
+            android:singleLineTitle="false"
+            android:summary="@string/ie_webapps_summary"
+            android:title="@string/ie_webapps" />
+
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/backup_settings">
-        
+    <PreferenceCategory android:title="@string/ie_export">
+
         <Preference
-            android:key="@string/key_import_settings"
-            android:icon="@drawable/ic_baseline_download_24"
+            android:key="export_backup"
+            android:layout="@layout/preference_highlight_material3"
+            android:icon="@drawable/mozac_ic_save_file_24"
             android:singleLineTitle="false"
-            android:title="@string/import_settings"/>
-            
+            android:summary="@string/ie_backup_summary"
+            android:title="@string/ie_backup" />
+
         <Preference
-            android:key="@string/key_export_settings"
-            android:icon="@drawable/ic_baseline_upload_24"
+            android:key="export_bookmarks"
+            android:icon="@drawable/mozac_ic_bookmark_24"
             android:singleLineTitle="false"
-            android:title="@string/export_settings"/>
-            
+            android:summary="@string/ie_bookmarks_export_summary"
+            android:title="@string/ie_bookmarks" />
+
         <Preference
-            android:key="@string/key_clear_settings"
+            android:key="export_settings"
+            android:icon="@drawable/mozac_ic_settings_24"
             android:singleLineTitle="false"
-            android:title="@string/clear_settings"/>
+            android:summary="@string/ie_settings_summary"
+            android:title="@string/ie_settings" />
+
+        <Preference
+            android:key="export_profile"
+            android:icon="@drawable/mozac_ic_avatar_circle_24"
+            android:singleLineTitle="false"
+            android:summary="@string/ie_profile_summary"
+            android:title="@string/ie_profile" />
+
+        <Preference
+            android:key="export_webapps"
+            android:icon="@drawable/mozac_ic_globe_24"
+            android:singleLineTitle="false"
+            android:summary="@string/ie_webapps_summary"
+            android:title="@string/ie_webapps" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/ie_reset">
+
+        <Preference
+            android:key="reset_data"
+            android:icon="@drawable/mozac_ic_delete_24"
+            android:singleLineTitle="false"
+            android:summary="@string/ie_reset_summary"
+            android:title="@string/ie_reset_title" />
 
     </PreferenceCategory>
 

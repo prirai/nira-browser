@@ -88,6 +88,11 @@ private val COLOR_PAIRS = listOf(
     ColorPair(0xFFFFD9DE, 0xFFB3263E),
     ColorPair(0xFFFFD6EE, 0xFF9C2A74),
     ColorPair(0xFFE9D7FF, 0xFF6B3FB0),
+    ColorPair(0xFFC9F2A0, 0xFF4A6B00),
+    ColorPair(0xFFDCE0FF, 0xFF3F3FA8),
+    ColorPair(0xFFF0DCCB, 0xFF6B4226),
+    ColorPair(0xFFF5D0DC, 0xFF7A1F3D),
+    ColorPair(0xFFBDE7FF, 0xFF0B6A9E),
 )
 
 /**

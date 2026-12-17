@@ -7,7 +7,6 @@ import com.prirai.android.nira.browser.bookmark.items.BookmarkSiteItem
 import com.prirai.android.nira.ext.components
 import com.prirai.android.nira.utils.BookmarkUtils
 import com.squareup.moshi.JsonReader
-import com.squareup.moshi.JsonWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -15,7 +14,6 @@ import mozilla.components.concept.storage.BookmarkInfo
 import mozilla.components.concept.storage.BookmarkNode
 import mozilla.components.concept.storage.BookmarkNodeType
 import mozilla.components.support.base.log.logger.Logger
-import okio.Buffer
 import okio.buffer
 import okio.source
 import java.io.File
@@ -85,29 +83,6 @@ class BookmarkManager private constructor(context: Context) {
     /** Removes every bookmark, including those in the desktop roots. */
     fun clear(): Boolean = synchronized(lock) {
         root.clear()
-        rebuildIndex()
-        save()
-    }
-
-    /** Serialises the tree in Nira's JSON export format. */
-    fun exportJson(): ByteArray = synchronized(lock) {
-        val buffer = Buffer()
-        JsonWriter.of(buffer).use { root.writeForRoot(it) }
-        buffer.readByteArray()
-    }
-
-    /** Replaces all bookmarks with a Nira JSON export. Returns false if [content] is not one. */
-    fun importJson(content: String): Boolean = synchronized(lock) {
-        val imported = BookmarkFolderItem(null, null, -1)
-        val ok = try {
-            JsonReader.of(Buffer().writeUtf8(content)).use { imported.readForRoot(it) }
-        } catch (e: IOException) {
-            logger.error("Failed to parse bookmarks export", e)
-            false
-        }
-        if (!ok) return false
-        root.clear()
-        imported.list.toList().forEach { reparent(it, root) }
         rebuildIndex()
         save()
     }

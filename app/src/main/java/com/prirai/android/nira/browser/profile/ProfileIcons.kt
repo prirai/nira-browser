@@ -4,6 +4,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
@@ -33,6 +36,9 @@ object ProfileIcons {
         "art",
         "gaming",
         "trophy",
+        "home",
+        "favorite",
+        "code",
     )
 
     /** Legacy emoji -> icon key, so pre-icon profiles upgrade in place. */
@@ -63,6 +69,9 @@ object ProfileIcons {
         "art" to Icons.Filled.Brush,
         "gaming" to Icons.Filled.SportsEsports,
         "trophy" to Icons.Filled.EmojiEvents,
+        "home" to Icons.Filled.Home,
+        "favorite" to Icons.Filled.Favorite,
+        "code" to Icons.Filled.Code,
     )
 
     /** The icon a stored profile value renders; never null. */

@@ -65,9 +65,15 @@ object ProfileTheme {
                 android.graphics.Color.WHITE
             )
         }
+        val density = context.resources.displayMetrics.density
+        // Stronger fill plus a thin outline in the profile's own colour, so the
+        // address bar says which profile is active even on muted palettes.
+        val profile = themeProfile(ProfileManager.getInstance(context))
+        val accent = profile.color.takeIf { it != 0 && saturation(it) >= MIN_SATURATION } ?: seedOf(profile)
         return android.graphics.drawable.GradientDrawable().apply {
-            setColor(tintedForActive(context, base, 0.12f))
-            cornerRadius = 8f * context.resources.displayMetrics.density
+            setColor(tintedForActive(context, base, 0.24f))
+            cornerRadius = 8f * density
+            accent?.let { setStroke((1.5f * density).toInt(), (it and 0x00FFFFFF) or (0xB3 shl 24)) }
         }
     }
 

@@ -160,7 +160,7 @@ object ThemeManager {
     ): Int {
         val base = getUntintedToolbarBackgroundColor(context, useElevation, elevationDp)
         return if (isAmoledActive(context)) base
-        else com.prirai.android.nira.ui.theme.ProfileTheme.tintedForActive(context, base, 0.14f)
+        else com.prirai.android.nira.ui.theme.ProfileTheme.tintedForActive(context, base, 0.26f)
     }
 
     private fun getUntintedToolbarBackgroundColor(

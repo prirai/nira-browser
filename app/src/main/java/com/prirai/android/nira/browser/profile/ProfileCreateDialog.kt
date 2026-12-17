@@ -4,6 +4,7 @@ package com.prirai.android.nira.browser.profile
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -164,7 +165,10 @@ private fun ProfileIconOption(
             .size(64.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(
-                if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent
+                if (selected) selectedTint.copy(alpha = 0.22f) else Color.Transparent
+            )
+            .then(
+                if (selected) Modifier.border(2.dp, selectedTint, RoundedCornerShape(16.dp)) else Modifier
             )
             .combinedClickable(
                 onClick = onClick,

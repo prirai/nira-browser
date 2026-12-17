@@ -166,6 +166,20 @@ class WebAppManager(private val context: Context) {
         }
     }
 
+    /** Stores a backed-up icon and returns its path, or null if it cannot be written. */
+    fun saveIconBytes(bytes: ByteArray): String? = try {
+        val iconFile = java.io.File(context.getDir("webapp_icons", Context.MODE_PRIVATE), "icon_${UUID.randomUUID()}.png")
+        iconFile.writeBytes(bytes)
+        iconFile.absolutePath
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Inserts an already-built entity, e.g. one restored from a backup. */
+    suspend fun restoreWebApp(webApp: WebAppEntity) {
+        webAppDatabase.webAppDao().insert(webApp)
+    }
+
     /**
      * Load icon from file path
      */

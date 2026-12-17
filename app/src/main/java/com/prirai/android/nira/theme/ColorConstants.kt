@@ -133,7 +133,10 @@ object ColorConstants {
         /** Neutral white: new and default profiles start without an accent. */
         const val NEUTRAL_COLOR = 0xFFFFFFFF.toInt()
 
-        val DEFAULT_COLOR = NEUTRAL_COLOR
+        val DEFAULT_COLOR = 0xFFD5DEE8.toInt()
+
+        /** Fixed slate background of the Default profile (pair of [DEFAULT_COLOR]). */
+        val DEFAULT_SECONDARY_COLOR = 0xFF3B4A5E.toInt()
     }
     
     // Private mode colors

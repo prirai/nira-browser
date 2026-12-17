@@ -308,6 +308,31 @@ class PwaSuggestionManager(private val context: Context) {
         prefs.edit().putString(PREF_IMPORTED, arr.toString()).apply()
     }
 
+    /** The sites added through import, i.e. the ones that are not part of the bundled catalogue. */
+    fun importedSnapshot(): List<PwaSuggestion> = synchronized(imported) { imported.toList() }
+
+    /** Adds backed-up imported sites that are not in Discover yet; returns how many were added. */
+    fun restoreImported(sites: List<PwaSuggestion>): Int {
+        val added = synchronized(imported) {
+            val known = (catalogue + imported).map { normalize(it.url) }.toMutableSet()
+            val fresh = sites.filter { known.add(normalize(it.url)) }
+                .map { it.copy(category = CATEGORY_IMPORTED) }
+            imported += fresh
+            if (fresh.isNotEmpty()) saveImported()
+            fresh.size
+        }
+        _suggestedPwas.postValue(catalogue + importedSnapshot())
+        return added
+    }
+
+    fun clearImported() {
+        synchronized(imported) {
+            imported.clear()
+            saveImported()
+        }
+        _suggestedPwas.postValue(catalogue)
+    }
+
     fun getAllSuggestedPwas() {
         _suggestedPwas.value = catalogue + imported
     }

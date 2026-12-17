@@ -8,554 +8,306 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.edit
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import com.prirai.android.nira.R
-import com.prirai.android.nira.browser.bookmark.items.BookmarkFolderItem
-import com.prirai.android.nira.browser.bookmark.items.BookmarkItem
-import com.prirai.android.nira.browser.bookmark.items.BookmarkSiteItem
+import com.prirai.android.nira.backup.BookmarkHtml
+import com.prirai.android.nira.backup.FullBackup
+import com.prirai.android.nira.backup.ResetItem
+import com.prirai.android.nira.backup.ResetManager
+import com.prirai.android.nira.backup.SettingsBackup
+import com.prirai.android.nira.backup.WebAppBackup
 import com.prirai.android.nira.browser.bookmark.repository.BookmarkManager
+import com.prirai.android.nira.browser.profile.BrowserProfile
+import com.prirai.android.nira.browser.profile.ProfileExportManager
+import com.prirai.android.nira.browser.profile.ProfileManager
 import com.prirai.android.nira.ui.components.NiraAlertDialog
-import com.prirai.android.nira.utils.BookmarkUtils
-import org.json.JSONArray
-import org.json.JSONObject
-import org.json.JSONTokener
-import java.io.InputStream
-import java.io.OutputStream
-import java.util.Scanner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-
+/** Import, export and reset, grouped by action rather than by data type. */
 class ImportExportSettingsFragment : BaseSettingsFragment() {
+
+    private var pendingProfile: BrowserProfile? = null
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, s: String?) {
         addPreferencesFromResource(R.xml.preferences_import_export)
 
-        clickablePreference(
-            preference = requireContext().resources.getString(R.string.key_import_bookmarks),
-            onClick = { requestBookmarkImport() }
-        )
+        clickablePreference("import_bookmarks") { pickFile(IMPORT_BOOKMARKS) }
+        clickablePreference("import_settings") { pickFile(IMPORT_SETTINGS) }
+        clickablePreference("import_profile") { pickFile(IMPORT_PROFILE) }
+        clickablePreference("import_webapps") { pickFile(IMPORT_WEBAPPS) }
+        clickablePreference("import_backup") { pickFile(IMPORT_BACKUP) }
 
-        clickablePreference(
-            preference = requireContext().resources.getString(R.string.key_export_bookmarks),
-            onClick = { requestBookmarkExport() }
-        )
+        clickablePreference("export_bookmarks") { createFile(EXPORT_BOOKMARKS, "text/html", "nira-bookmarks.html") }
+        clickablePreference("export_settings") { createFile(EXPORT_SETTINGS, "application/json", "nira-settings.json") }
+        clickablePreference("export_profile") { chooseProfileToExport() }
+        clickablePreference("export_webapps") { createFile(EXPORT_WEBAPPS, "application/json", "nira-webapps.json") }
+        clickablePreference("export_backup") { createFile(EXPORT_BACKUP, "application/zip", "nira-backup.zip") }
 
-        clickablePreference(
-            preference = requireContext().resources.getString(R.string.key_clear_bookmarks),
-            onClick = { clearBookmarks() }
-        )
-
-        clickablePreference(
-            preference = requireContext().resources.getString(R.string.key_import_settings),
-            onClick = { requestSettingsImport() }
-        )
-
-        clickablePreference(
-            preference = requireContext().resources.getString(R.string.key_export_settings),
-            onClick = { requestSettingsExport() }
-        )
-
-        clickablePreference(
-            preference = requireContext().resources.getString(R.string.key_clear_settings),
-            onClick = { clearSettings() }
-        )
+        clickablePreference("reset_data") { showResetDialog() }
     }
 
-    private fun clearBookmarks() {
-        // TODO: notify bookmark manager to clear bookmarks
+    private fun pickFile(code: Int) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra("android.content.extra.SHOW_ADVANCED", true)
+        }
+        startActivityForResult(intent, code)
+    }
+
+    private fun createFile(code: Int, mime: String, name: String) {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mime
+            putExtra(Intent.EXTRA_TITLE, name)
+            putExtra("android.content.extra.SHOW_ADVANCED", true)
+        }
+        startActivityForResult(intent, code)
+    }
+
+    private fun chooseProfileToExport() {
+        val profiles = ProfileManager.getInstance(requireContext()).getAllProfiles()
         showNiraDialog { onDismiss ->
             NiraAlertDialog(
                 onDismissRequest = onDismiss,
                 title = {
                     Text(
-                        text = stringResource(R.string.clear_bookmarks),
+                        text = stringResource(R.string.ie_choose_profile),
                         style = MaterialTheme.typography.headlineSmallEmphasized,
                     )
                 },
-                text = { Text(stringResource(R.string.clear_bookmarks_confirm)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            onDismiss()
-                            Toast.makeText(
-                                activity,
-                                R.string.successful, Toast.LENGTH_LONG
-                            ).show()
-
-                            val manager = BookmarkManager.getInstance(requireActivity())
-                            manager.clear()
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(R.string.mozac_feature_prompts_ok))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
-            )
-        }
-    }
-
-    private fun requestBookmarkImport() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "text/*"
-            putExtra("android.content.extra.SHOW_ADVANCED", true)
-        }
-        startActivityForResult(intent, IMPORT_BOOKMARKS)
-    }
-
-    private fun requestBookmarkExport() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "text/*"
-            putExtra(Intent.EXTRA_TITLE, "BookmarkExport.txt")
-            putExtra("android.content.extra.SHOW_ADVANCED", true)
-        }
-        startActivityForResult(intent, EXPORT_BOOKMARKS)
-    }
-
-    private fun requestSettingsImport() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "text/*"
-            putExtra("android.content.extra.SHOW_ADVANCED", true)
-        }
-        startActivityForResult(intent, IMPORT_SETTINGS)
-    }
-
-    private fun requestSettingsExport() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "text/*"
-            putExtra(Intent.EXTRA_TITLE, "SettingsExport.txt")
-            putExtra("android.content.extra.SHOW_ADVANCED", true)
-        }
-        startActivityForResult(intent, EXPORT_SETTINGS)
-    }
-
-    private fun importBookmarks(uri: Uri) {
-        val manager = BookmarkManager.getInstance(requireActivity())
-
-        val input: InputStream? = requireActivity().contentResolver.openInputStream(uri)
-        val content = input?.bufferedReader().use { it?.readText() }
-
-        if (context?.contentResolver?.getType(uri) == "text/html") {
-            manager.clear()
-
-            val lines = content?.split("\n") ?: listOf()
-
-            val folderStack = mutableListOf<BookmarkFolderItem>()
-            folderStack.add(manager.root)
-
-            var lastFolder: BookmarkFolderItem? = null
-            var lastFolderName = ""
-
-            for (line in lines) {
-                val trimmedLine = line.trim()
-
-                // Skip HR tags
-                if (trimmedLine.startsWith("<HR", ignoreCase = true)) {
-                    continue
-                }
-
-                // Check for folder (H3 tag)
-                if (trimmedLine.contains("<H3", ignoreCase = true)) {
-                    val startIdx = trimmedLine.indexOf('>', trimmedLine.indexOf("<H3", ignoreCase = true)) + 1
-                    val endIdx = trimmedLine.indexOf("</H3>", ignoreCase = true)
-
-                    if (startIdx > 0 && endIdx > startIdx) {
-                        lastFolderName = trimmedLine.substring(startIdx, endIdx).trim()
-
-                        if (lastFolderName.isNotEmpty()) {
-                            val currentParent = folderStack.lastOrNull() ?: manager.root
-                            lastFolder = BookmarkFolderItem(
-                                lastFolderName,
-                                currentParent,
-                                BookmarkUtils.getNewId()
-                            )
-                            currentParent.add(lastFolder)
-                        }
-                    }
-                }
-                // Check for opening DL tag (start of folder contents)
-                else if (trimmedLine.startsWith("<DL", ignoreCase = true)) {
-                    if (lastFolder != null) {
-                        folderStack.add(lastFolder)
-                        lastFolder = null
-                    }
-                }
-                // Check for closing DL tag (end of folder contents)
-                else if (trimmedLine.startsWith("</DL>", ignoreCase = true)) {
-                    if (folderStack.size > 1) {
-                        folderStack.removeAt(folderStack.size - 1)
-                    }
-                }
-                // Check for bookmark (A tag)
-                else if (trimmedLine.contains("<A", ignoreCase = true) &&
-                    trimmedLine.contains("HREF", ignoreCase = true)
-                ) {
-
-                    // Extract URL
-                    val hrefStart = trimmedLine.indexOf("HREF=\"", ignoreCase = true)
-                    if (hrefStart >= 0) {
-                        val urlStart = hrefStart + 6
-                        val urlEnd = trimmedLine.indexOf('"', urlStart)
-
-                        if (urlEnd > urlStart) {
-                            val url = trimmedLine.substring(urlStart, urlEnd)
-
-                            // Extract title
-                            val titleStart = trimmedLine.indexOf('>', hrefStart) + 1
-                            val titleEnd = trimmedLine.indexOf("</A>", ignoreCase = true)
-
-                            val title = if (titleEnd > titleStart) {
-                                trimmedLine.substring(titleStart, titleEnd).trim()
-                            } else {
-                                url
-                            }
-
-                            if (url.isNotEmpty()) {
-                                val bookmark = BookmarkSiteItem(
-                                    title,
-                                    url,
-                                    BookmarkUtils.getNewId()
-                                )
-                                val currentParent = folderStack.lastOrNull() ?: manager.root
-                                manager.add(currentParent, bookmark)
-                            }
-                        }
-                    }
-                }
-            }
-
-            manager.save()
-
-            Toast.makeText(context, R.string.successful, Toast.LENGTH_SHORT).show()
-        } else {
-
-            val itemArray = JSONTokener(content).nextValue()
-
-            // If the imported file is JSON and is an array, assume it's an export from this browser, or if it's an object, assume it's a legacy export
-            if (itemArray is JSONArray) {
-                if (!manager.importJson(content.orEmpty())) {
-                    Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
-                    return
-                }
-            } else if (itemArray is JSONObject) {
-                manager.clear()
-
-                val folderScanner = Scanner(content)
-                val folderArray = mutableListOf<String>()
-
-                // Iterate over all folder items in the bookmark list and create them
-                while (folderScanner.hasNextLine()) {
-                    val line = folderScanner.nextLine()
-                    val `object` = JSONObject(line)
-                    val folderName: String = `object`.getString(KEY_FOLDER)
-
-                    if (folderName != "") {
-                        folderArray.add(folderName)
-                    }
-                }
-
-                val uniqueFolderArray = folderArray.distinct()
-                val folderItemArray = mutableListOf<BookmarkFolderItem>()
-
-                for (i in uniqueFolderArray) {
-                    val newFolder = BookmarkFolderItem(i, manager.root, BookmarkUtils.getNewId())
-                    folderItemArray.add(newFolder)
-                    manager.root.add(newFolder)
-                }
-
-                val scanner = Scanner(content)
-
-                // Iterate over bookmarks and add them to relevant folders based on names
-                while (scanner.hasNextLine()) {
-                    val line = scanner.nextLine()
-                    val `object` = JSONObject(line)
-                    val folderName: String = `object`.getString(KEY_FOLDER)
-
-                    var folder = manager.root
-
-                    // Not the best way to do this, but it should be OK because names are unique in the old bookmark system
-                    if (folderName != "") {
-                        folder = folderItemArray[uniqueFolderArray.indexOf(folderName)]
-                    }
-
-                    val entry: BookmarkItem = BookmarkSiteItem(
-                        `object`.getString(KEY_TITLE),
-                        `object`.getString(KEY_URL),
-                        BookmarkUtils.getNewId()
-                    )
-
-                    manager.add(folder, entry)
-                    manager.save()
-                }
-
-                scanner.close()
-            } else {
-                Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
-                return
-            }
-        }
-
-        Toast.makeText(
-            context,
-            requireContext().resources.getText(R.string.app_restart),
-            Toast.LENGTH_LONG
-        ).show()
-    }
-
-    private fun exportBookmarks(uri: Uri) {
-        val manager = BookmarkManager.getInstance(requireActivity())
-
-        val output: OutputStream? = requireActivity().contentResolver.openOutputStream(uri)
-        output?.write(manager.exportJson())
-        output?.flush()
-        output?.close()
-        Toast.makeText(context, R.string.successful, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun clearSettings() {
-        showNiraDialog { onDismiss ->
-            NiraAlertDialog(
-                onDismissRequest = onDismiss,
-                title = {
-                    Text(
-                        text = stringResource(R.string.clear_settings),
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            onDismiss()
-                            Toast.makeText(
-                                activity,
-                                R.string.successful, Toast.LENGTH_LONG
-                            ).show()
-
-                            requireContext().getSharedPreferences(SCW_PREFERENCES, 0).edit { clear() }
-                            Toast.makeText(
-                                context,
-                                requireContext().resources.getText(R.string.app_restart),
-                                Toast.LENGTH_LONG
-                            ).show()
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(R.string.mozac_feature_prompts_ok))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
-            )
-        }
-    }
-
-    private fun exportSettings(uri: Uri) {
-        try {
-            val userPref = requireActivity().getSharedPreferences(SCW_PREFERENCES, 0)
-            val allEntries: Map<String, *> = userPref.all
-            
-            // Create JSON object with metadata
-            val jsonObj = JSONObject()
-            jsonObj.put("_version", 1) // Version for migration handling
-            jsonObj.put("_timestamp", System.currentTimeMillis())
-            
-            for (entry in allEntries.entries) {
-                // Skip internal keys
-                if (entry.key.startsWith("_")) continue
-                
-                when (val value = entry.value) {
-                    is Boolean -> jsonObj.put(entry.key, value)
-                    is Int -> jsonObj.put(entry.key, value)
-                    is Long -> jsonObj.put(entry.key, value)
-                    is Float -> jsonObj.put(entry.key, value)
-                    is String -> jsonObj.put(entry.key, value)
-                    else -> jsonObj.put(entry.key, value.toString())
-                }
-            }
-
-            val output: OutputStream? = requireActivity().contentResolver.openOutputStream(uri)
-            output?.use {
-                it.write(jsonObj.toString(2).toByteArray()) // Pretty print with indent
-                it.flush()
-            }
-            
-            Toast.makeText(context, R.string.successful, Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Log.e("ImportExportSettings", "Error exporting settings", e)
-            Toast.makeText(context, R.string.error, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun importSettings(uri: Uri) {
-        try {
-            val input: InputStream? = requireActivity().contentResolver.openInputStream(uri)
-            input?.use { stream ->
-                val content = stream.bufferedReader().use { it.readText() }
-                
-                // Try to parse as JSON
-                val jsonObj = try {
-                    JSONObject(content)
-                } catch (e: Exception) {
-                    // Try legacy format: {"key"="value",...}
-                    parseLegacySettings(content)
-                }
-
-                val userPref = requireActivity().getSharedPreferences(SCW_PREFERENCES, 0)
-                
-                // Get version for migration
-                val version = try {
-                    jsonObj.getInt("_version")
-                } catch (e: Exception) {
-                    0 // Legacy or no version
-                }
-                
-                // Apply settings with migration
-                userPref.edit {
-                    val keys = jsonObj.keys()
-                    while (keys.hasNext()) {
-                        val key = keys.next()
-
-                        // Skip metadata keys
-                        if (key.startsWith("_")) continue
-
-                        // Apply migrations if needed
-                        val migratedKey = migrateSettingKey(key, version)
-                        if (migratedKey == null) continue // Skip obsolete settings
-
-                        // Get value and determine type
-                        when (val value = jsonObj.get(key)) {
-                            is Boolean -> putBoolean(migratedKey, value)
-                            is Int -> putInt(migratedKey, value)
-                            is Long -> putLong(migratedKey, value)
-                            is Double -> putFloat(migratedKey, value.toFloat())
-                            is String -> {
-                                // Try to infer type from string value
-                                when {
-                                    value == "true" || value == "false" ->
-                                        putBoolean(migratedKey, value.toBoolean())
-
-                                    value.matches("-?\\d+".toRegex()) -> {
-                                        val longValue = value.toLongOrNull()
-                                        if (longValue != null) {
-                                            if (longValue > Int.MAX_VALUE || longValue < Int.MIN_VALUE) {
-                                                putLong(migratedKey, longValue)
-                                            } else {
-                                                putInt(migratedKey, longValue.toInt())
-                                            }
-                                        } else {
-                                            putString(migratedKey, value)
-                                        }
+                text = {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        profiles.forEach { profile ->
+                            Text(
+                                text = profile.name,
+                                style = MaterialTheme.typography.bodyLargeEmphasized,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onDismiss()
+                                        pendingProfile = profile
+                                        val safe = profile.name.replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
+                                        createFile(EXPORT_PROFILE, "application/zip", "nira-profile-$safe.zip")
                                     }
-
-                                    value.matches("-?\\d+\\.\\d+".toRegex()) ->
-                                        putFloat(migratedKey, value.toFloatOrNull() ?: 1.0f)
-
-                                    else ->
-                                        putString(migratedKey, value)
-                                }
-                            }
-
-                            else -> putString(migratedKey, value.toString())
+                                    .padding(vertical = 14.dp),
+                            )
                         }
                     }
-                }
-                
-                // Show success and restart
-                Toast.makeText(context, R.string.successful, Toast.LENGTH_SHORT).show()
-                requireActivity().recreate()
-            }
-        } catch (e: Exception) {
-            Log.e("ImportExportSettings", "Error importing settings", e)
-            Toast.makeText(context, R.string.error, Toast.LENGTH_LONG).show()
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                },
+            )
         }
     }
-    
-    /**
-     * Parse legacy settings format: {"key"="value",...}
-     */
-    private fun parseLegacySettings(content: String): JSONObject {
-        val jsonObj = JSONObject()
-        
-        // Remove surrounding braces
-        val trimmed = content.trim().removeSurrounding("{", "}")
-        
-        // Split by comma
-        val pairs = trimmed.split(",")
-        
-        for (pair in pairs) {
-            val parts = pair.split("=", limit = 2)
-            if (parts.size == 2) {
-                val key = parts[0].trim().removeSurrounding("\"")
-                val value = parts[1].trim().removeSurrounding("\"")
-                jsonObj.put(key, value)
-            }
+
+    private fun showResetDialog() {
+        val labels = listOf(
+            ResetItem.HISTORY to R.string.ie_reset_history,
+            ResetItem.BOOKMARKS to R.string.ie_reset_bookmarks,
+            ResetItem.SETTINGS to R.string.ie_reset_settings,
+            ResetItem.COOKIES to R.string.ie_reset_cookies,
+            ResetItem.CACHE to R.string.ie_reset_cache,
+            ResetItem.PERMISSIONS to R.string.ie_reset_permissions,
+            ResetItem.WEB_APPS to R.string.ie_reset_webapps,
+            ResetItem.PROFILES to R.string.ie_reset_profiles,
+        )
+        showNiraDialog { onDismiss ->
+            val selected = remember { mutableStateListOf<ResetItem>() }
+            NiraAlertDialog(
+                onDismissRequest = onDismiss,
+                title = {
+                    Text(
+                        text = stringResource(R.string.ie_reset_title),
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
+                    )
+                },
+                text = {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        Text(
+                            text = stringResource(R.string.ie_reset_message),
+                            style = MaterialTheme.typography.bodyMediumEmphasized,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        labels.forEach { (item, label) ->
+                            val toggle = { if (item in selected) selected.remove(item) else selected.add(item) }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { toggle() }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(checked = item in selected, onCheckedChange = { toggle() })
+                                Text(
+                                    text = stringResource(label),
+                                    style = MaterialTheme.typography.bodyLargeEmphasized,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = selected.isNotEmpty(),
+                        onClick = {
+                            onDismiss()
+                            reset(selected.toSet())
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(R.string.ie_reset_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                },
+            )
         }
-        
-        return jsonObj
     }
-    
-    /**
-     * Migrate setting keys from old versions to new versions
-     * Returns null if setting is obsolete and should be skipped
-     */
-    private fun migrateSettingKey(key: String, fromVersion: Int): String {
-        // Add migrations here as needed
-        // Example:
-        // if (fromVersion < 1) {
-        //     if (key == "old_key_name") return "new_key_name"
-        // }
-        
-        // For now, just return the same key
-        return key
+
+    private fun reset(items: Set<ResetItem>) {
+        val context = requireContext().applicationContext
+        val activity = requireActivity()
+        run(context) {
+            val recreate = ResetManager.reset(context, items)
+            toast(context, context.getString(R.string.ie_done))
+            if (recreate) activity.recreate()
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        val uri: Uri? = data?.data
-        if (requestCode == EXPORT_BOOKMARKS && resultCode == Activity.RESULT_OK) {
-            if (uri != null) {
-                exportBookmarks(uri)
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) return
+        val context = requireContext().applicationContext
+        val activity = requireActivity()
+
+        when (requestCode) {
+            IMPORT_BOOKMARKS -> run(context) {
+                val html = readText(context, uri)
+                val added = withContext(Dispatchers.IO) {
+                    BookmarkHtml.import(BookmarkManager.getInstance(context), html)
+                }
+                toast(context, context.getString(R.string.ie_bookmarks_imported, added))
             }
-        } else if (requestCode == IMPORT_BOOKMARKS && resultCode == Activity.RESULT_OK) {
-            if (uri != null) {
-                importBookmarks(uri)
+
+            EXPORT_BOOKMARKS -> run(context) {
+                writeText(context, uri, BookmarkHtml.export(BookmarkManager.getInstance(context)))
+                toast(context, context.getString(R.string.ie_done))
             }
-        } else if (requestCode == EXPORT_SETTINGS && resultCode == Activity.RESULT_OK) {
-            if (uri != null) {
-                exportSettings(uri)
+
+            IMPORT_SETTINGS -> run(context) {
+                val json = readText(context, uri)
+                withContext(Dispatchers.IO) { SettingsBackup.import(context, json) }
+                toast(context, context.getString(R.string.ie_done))
+                activity.recreate()
             }
-        } else if (requestCode == IMPORT_SETTINGS && resultCode == Activity.RESULT_OK) {
-            if (uri != null) {
-                importSettings(uri)
+
+            EXPORT_SETTINGS -> run(context) {
+                writeText(context, uri, SettingsBackup.export(context))
+                toast(context, context.getString(R.string.ie_done))
+            }
+
+            IMPORT_PROFILE -> run(context) {
+                val result = ProfileExportManager.getInstance(context).importProfile(uri)
+                toast(context, context.getString(R.string.ie_profile_imported, result.profile.name, result.tabs))
+            }
+
+            EXPORT_PROFILE -> run(context) {
+                val profile = pendingProfile ?: return@run
+                pendingProfile = null
+                ProfileExportManager.getInstance(context).exportProfileTo(profile, uri)
+                toast(context, context.getString(R.string.ie_done))
+            }
+
+            IMPORT_WEBAPPS -> run(context) {
+                val result = WebAppBackup.import(context, readText(context, uri))
+                toast(
+                    context,
+                    context.getString(R.string.ie_webapps_imported, result.installed, result.skipped, result.imported),
+                )
+            }
+
+            EXPORT_WEBAPPS -> run(context) {
+                writeText(context, uri, WebAppBackup.export(context))
+                toast(context, context.getString(R.string.ie_done))
+            }
+
+            IMPORT_BACKUP -> run(context) {
+                val s = FullBackup(context).restore(uri)
+                toast(
+                    context,
+                    context.getString(R.string.ie_backup_restored, s.profiles, s.tabs, s.bookmarks, s.webApps, s.importedSites),
+                )
+                activity.recreate()
+            }
+
+            EXPORT_BACKUP -> run(context) {
+                FullBackup(context).export(uri)
+                toast(context, context.getString(R.string.ie_done))
             }
         }
     }
 
-    companion object {
-        const val EXPORT_BOOKMARKS = 0
+    /** Runs [block] off the click handler, reporting any failure as a toast. */
+    private fun run(context: android.content.Context, block: suspend () -> Unit) {
+        lifecycleScope.launch {
+            try {
+                block()
+            } catch (e: Exception) {
+                Log.e(TAG, "Import/export failed", e)
+                toast(context, context.getString(R.string.ie_failed, e.message ?: e.javaClass.simpleName))
+            }
+        }
+    }
+
+    private fun toast(context: android.content.Context, text: String) =
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+
+    private suspend fun readText(context: android.content.Context, uri: Uri): String = withContext(Dispatchers.IO) {
+        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            ?: throw IllegalArgumentException("Cannot open file")
+    }
+
+    private suspend fun writeText(context: android.content.Context, uri: Uri, text: String) =
+        withContext(Dispatchers.IO) {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+                ?: throw IllegalArgumentException("Cannot open file")
+        }
+
+    private companion object {
+        const val TAG = "ImportExport"
         const val IMPORT_BOOKMARKS = 1
-        const val EXPORT_SETTINGS = 2
+        const val EXPORT_BOOKMARKS = 2
         const val IMPORT_SETTINGS = 3
-
-        const val KEY_URL = "url"
-        const val KEY_TITLE = "title"
-        const val KEY_FOLDER = "folder"
-
-        const val SCW_PREFERENCES = "scw_preferences"
+        const val EXPORT_SETTINGS = 4
+        const val IMPORT_PROFILE = 5
+        const val EXPORT_PROFILE = 6
+        const val IMPORT_WEBAPPS = 7
+        const val EXPORT_WEBAPPS = 8
+        const val IMPORT_BACKUP = 9
+        const val EXPORT_BACKUP = 10
     }
 }

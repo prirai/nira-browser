@@ -182,7 +182,7 @@ Always filter queries by `contextId`. The default profile must accept both `null
 - **Chrome colour:** tab bar, address bar and contextual bar all use `ThemeManager.getToolbarBackgroundColor(context, true, 3f)` (black in AMOLED). The `BrowserToolbar` background is transparent so `toolbarSystem`'s colour shows. The menu popup is deliberately a darker `surfaceContainerLow` with a profile-tinted border (black in AMOLED); grid dividers use the menu bg (`LocalMenuBackground`).
 - **Menu grid / translate / PDF:** the 12-cell grid is `MenuGridRow`; translate is the native `TranslationsBottomSheet`; Save as PDF opens a grouped child tab served by loopback `PdfPreviewServer` (`SaveToPDFMiddleware`). Gecko's print layout is paper-width; Nira can't change it.
 - **Gecko viewport gap:** a newly attached session can keep a stale dynamic-toolbar reservation (black bar above the tab bar). `BrowserFragment.refreshEngineViewport()` toggles `setDynamicToolbarMaxHeight(1)` then `(0)` after tab selection; margin nudges do not help.
-- **Snackbars:** `GlobalSnackbarManager` drops snackbars when no host is attached (`onHostAttached/Detached`, used by `TabsBottomSheetFragment`) to avoid stale "Tab closed / Undo" popups. Tab-bar closes therefore show no Undo.
+- **Tab close:** no Undo snackbar anywhere (`GlobalSnackbarManager` was removed); `TabViewModel.closeTab(tabId)` just removes the tab.
 - **Compose gotcha:** `Surface` resets `contentColor`; set it explicitly when overriding `color`.
 
 ### Learnings (v0.6.6)

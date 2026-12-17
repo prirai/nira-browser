@@ -25,6 +25,7 @@ data class BrowserProfile(
             id = "default",
             name = "Default",
             color = com.prirai.android.nira.theme.ColorConstants.Profiles.DEFAULT_COLOR,
+            secondaryColor = com.prirai.android.nira.theme.ColorConstants.Profiles.DEFAULT_SECONDARY_COLOR,
             emoji = "👤",
             isDefault = true
         )

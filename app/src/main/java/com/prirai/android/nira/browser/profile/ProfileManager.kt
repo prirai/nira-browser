@@ -149,7 +149,7 @@ class ProfileManager(private val context: Context) {
             val obj = JSONObject(json)
             base.copy(
                 color = obj.optInt(F_COLOR, base.color),
-                secondaryColor = obj.optInt(F_SECONDARY_COLOR, 0),
+                secondaryColor = obj.optInt(F_SECONDARY_COLOR, 0).takeIf { it != 0 } ?: base.secondaryColor,
                 emoji = obj.optString(F_EMOJI, base.emoji),
             )
         } catch (e: JSONException) {
@@ -191,20 +191,19 @@ class ProfileManager(private val context: Context) {
     fun setActiveProfile(profile: BrowserProfile) {
         prefs.edit { putString(KEY_ACTIVE_PROFILE_ID, profile.id) }
         _profilesVersion.value++
-        if (com.prirai.android.nira.components.UserJsManager.restartNeeded(context)) {
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                android.widget.Toast.makeText(
-                    context, com.prirai.android.nira.R.string.gecko_prefs_profile_restart, android.widget.Toast.LENGTH_LONG
-                ).show()
-            }
-        }
         // Reuse the long-lived ioScope instead of allocating a one-shot
-        // CoroutineScope per call. The previous pattern leaked a tiny amount
-        // of coroutine machinery on every profile switch and skipped
-        // SupervisorJob semantics.
+        // CoroutineScope per call. The restart check parses user.js, so it
+        // must stay off the main thread or every switch stutters.
         ioScope.launch {
             ProfileAddonPolicy.applyForProfile(context, profile.id)
             SearchEnginePreferences.apply(context, private = false)
+            if (com.prirai.android.nira.components.UserJsManager.restartNeeded(context)) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    android.widget.Toast.makeText(
+                        context, com.prirai.android.nira.R.string.gecko_prefs_profile_restart, android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
         }
     }
     
@@ -242,6 +241,27 @@ class ProfileManager(private val context: Context) {
         return newProfile
     }
     
+    /** Drops the Default profile's custom colour and icon, back to the fixed defaults. */
+    fun resetDefaultProfileStyle() {
+        prefs.edit { remove(KEY_DEFAULT_STYLE) }
+        _profilesVersion.value++
+    }
+
+    /** Adds [profile] under its stored id (backup restore); an existing profile with that id is updated instead. */
+    fun restoreProfile(profile: BrowserProfile): BrowserProfile {
+        if (profile.isDefault) {
+            updateProfile(profile)
+            return getDefaultProfile()
+        }
+        if (getAllProfiles().any { it.id == profile.id }) {
+            updateProfile(profile)
+        } else {
+            saveProfiles(getAllProfiles() + profile)
+            _profilesVersion.value++
+        }
+        return profile
+    }
+
     /**
      * Update an existing profile
      */

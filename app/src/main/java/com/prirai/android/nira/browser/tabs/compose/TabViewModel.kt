@@ -864,48 +864,14 @@ class TabViewModel(
     }
 
     /**
-     * Close a specific tab, optionally with an undo snackbar.
-     *
-     * Delegates removal to `TabsUseCases.removeTab`, which triggers
-     * `UndoMiddleware` (installed in `Components.kt`) to snapshot the tab (id,
-     * `contextId`, `engineSessionState`, `index`, `lastAccess`, ...) into
-     * `BrowserState.undoHistory` for ~5s. If the user taps *Undo* on the
-     * snackbar we dispatch `TabsUseCases.undo()`, which restores every tab in
-     * `undoHistory` *with its original id*, so:
-     *  - the `EngineSession` bound to that id remains valid (no reload),
-     *  - `TabGroupMember` Room rows still reference a live tab,
-     *  - scroll position and form data are preserved.
-     *
-     * The [onTabRemove] callback (if set) fires *after* the store dispatch so
-     * hosts can dismiss sheets or refresh their own UI. It intentionally does
-     * NOT perform the store removal any more - keeping the store update in one
-     * place makes the undo semantics predictable across every entry point.
+     * Close a specific tab via `TabsUseCases.removeTab`. `onTabRemove` (if
+     * set) fires after the store dispatch so hosts can refresh their UI.
      */
-    fun closeTab(tabId: String, showUndo: Boolean = true) {
+    fun closeTab(tabId: String) {
         viewModelScope.launch {
-            val tab = _tabs.value.find { it.id == tabId } ?: return@launch
-            val tabsUseCases = context.components.tabsUseCases
-
-            // Dispatch the removal. UndoMiddleware picks this up and stashes the
-            // tab in state.undoHistory for the default 5000ms window.
-            tabsUseCases.removeTab(tabId)
+            if (_tabs.value.none { it.id == tabId }) return@launch
+            context.components.tabsUseCases.removeTab(tabId)
             onTabRemove?.invoke(tabId)
-
-            if (showUndo) {
-                GlobalSnackbarManager.getInstance().showUndoSnackbar(
-                    message = "Tab closed",
-                    onUndo = {
-                        // Restores everything currently in undoHistory - which is
-                        // just this tab, because the 5s window resets on each new
-                        // removal. Same id is reused, so groups stay intact.
-                        tabsUseCases.undo()
-                    },
-                    onConfirm = {
-                        // Timeout: nothing to do. UndoMiddleware will clear
-                        // undoHistory on its own after clearAfterMillis.
-                    }
-                )
-            }
         }
     }
 

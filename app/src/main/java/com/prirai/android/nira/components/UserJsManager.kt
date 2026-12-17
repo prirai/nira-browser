@@ -118,6 +118,15 @@ object UserJsManager {
         overlayFile(context, profileId).delete()
     }
 
+    /** Every stored overlay as profile id to rendered `user.js` text. */
+    fun allOverlays(context: Context): Map<String, String> =
+        File(context.filesDir, OVERLAY_DIR).listFiles { f -> f.extension == "js" }
+            ?.associate { it.nameWithoutExtension to it.readText() }.orEmpty()
+
+    fun removeAllOverlays(context: Context) {
+        File(context.filesDir, OVERLAY_DIR).deleteRecursively()
+    }
+
     // ── Applying ────────────────────────────────────────────────────────────
 
     private fun bundledPrefs(context: Context): Map<String, String> =

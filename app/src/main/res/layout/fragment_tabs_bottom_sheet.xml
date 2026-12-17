@@ -114,7 +114,32 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingStart="20dp"
-                android:paddingEnd="20dp" />
+                android:paddingEnd="12dp" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:alpha="0.2"
+                android:background="?attr/colorOnPrimaryContainer" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/newTabFab"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="56dp"
+                android:text="@string/new_tab"
+                android:textColor="?attr/colorOnPrimaryContainer"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="20dp"
+                app:backgroundTint="?attr/colorPrimaryContainer"
+                app:cornerRadius="28dp"
+                app:icon="@drawable/ic_round_add"
+                app:iconGravity="textStart"
+                app:iconTint="?attr/colorOnPrimaryContainer" />
 
         </LinearLayout>
 

@@ -95,7 +95,7 @@ class TabsBottomSheetFragment : DialogFragment() {
                 profileStateTrigger.value++
                 android.widget.Toast.makeText(
                     requireContext(),
-                    "Profile \"${imported.name}\" imported",
+                    "Profile \"${imported.profile.name}\" imported (${imported.tabs} tabs)",
                     android.widget.Toast.LENGTH_SHORT
                 ).show()
             } catch (e: Exception) {
@@ -224,6 +224,9 @@ class TabsBottomSheetFragment : DialogFragment() {
 
         binding.searchTabFab.setOnClickListener {
             showTabSearch()
+        }
+        binding.newTabFab.setOnClickListener {
+            addNewTab()
         }
 
     }
@@ -536,22 +539,6 @@ class TabsBottomSheetFragment : DialogFragment() {
             viewModel.displayedProfileId.collect { displayedProfileState.value = it }
         }
 
-        // Set up global snackbar manager scope
-        val scope = rememberCoroutineScope()
-        LaunchedEffect(Unit) {
-            com.prirai.android.nira.browser.tabs.compose.GlobalSnackbarManager.getInstance().coroutineScope = scope
-        }
-
-        DisposableEffect(Unit) {
-            val manager = com.prirai.android.nira.browser.tabs.compose.GlobalSnackbarManager.getInstance()
-            manager.onHostAttached()
-            onDispose { manager.onHostDetached() }
-        }
-
-        // Get snackbar host state from global manager
-        val snackbarHostState =
-            com.prirai.android.nira.browser.tabs.compose.GlobalSnackbarManager.getInstance().snackbarHostState
-
         // Load tabs for current profile - trigger recomposition on profile/mode changes
         val trigger by profileStateTrigger
         LaunchedEffect(trigger) {
@@ -581,15 +568,7 @@ class TabsBottomSheetFragment : DialogFragment() {
             }
         }
 
-        // Use Scaffold for proper snackbar positioning
-        Scaffold(
-            snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.padding(bottom = 172.dp) // Above the bottom buttons and the Search pill
-                )
-            }
-        ) { paddingValues ->
+        Scaffold { paddingValues ->
             val tabs by viewModel.tabs.collectAsState()
             Column(
                 modifier = Modifier
@@ -606,17 +585,24 @@ class TabsBottomSheetFragment : DialogFragment() {
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
                         val entries = listOfNotNull(
-                            com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS to R.string.tab_sheet_tabs,
-                            com.prirai.android.nira.browser.tabs.compose.TabSheetSection.RECENTLY_CLOSED to R.string.tab_sheet_recently_closed,
-                            (com.prirai.android.nira.browser.tabs.compose.TabSheetSection.SYNCED to R.string.tab_sheet_synced)
+                            Triple(com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS, R.string.tab_sheet_tabs, mozilla.components.ui.icons.R.drawable.mozac_ic_tab_tray_24),
+                            Triple(com.prirai.android.nira.browser.tabs.compose.TabSheetSection.RECENTLY_CLOSED, R.string.tab_sheet_recently_closed, mozilla.components.ui.icons.R.drawable.mozac_ic_delete_24),
+                            Triple(com.prirai.android.nira.browser.tabs.compose.TabSheetSection.SYNCED, R.string.tab_sheet_synced, mozilla.components.ui.icons.R.drawable.mozac_ic_cloud_24)
                                 .takeIf { showSynced },
                         )
-                        entries.forEachIndexed { i, (value, label) ->
+                        entries.forEachIndexed { i, (value, label, icon) ->
                             SegmentedButton(
                                 selected = section == value,
                                 onClick = { sectionState.value = value },
                                 shape = SegmentedButtonDefaults.itemShape(index = i, count = entries.size),
-                            ) { Text(stringResource(label)) }
+                                icon = {},
+                            ) {
+                                Icon(
+                                    painter = androidx.compose.ui.res.painterResource(icon),
+                                    contentDescription = stringResource(label),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
                         }
                     }
                 } else if (section != com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS) {
@@ -787,9 +773,7 @@ class TabsBottomSheetFragment : DialogFragment() {
     }
 
     private fun handleTabCloseCompose(tabId: String) {
-        // Use ViewModel's closeTab with undo support
-        // The actual deletion will be handled by the onTabDeleteConfirmed callback
-        tabViewModel?.closeTab(tabId, showUndo = true)
+        tabViewModel?.closeTab(tabId)
     }
 
     private fun handleTabLongPressCompose(tab: TabSessionState, isInGroup: Boolean) {

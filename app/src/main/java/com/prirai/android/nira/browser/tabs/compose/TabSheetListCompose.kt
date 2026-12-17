@@ -123,8 +123,12 @@ fun TabSheetListView(
         coordinator.setIsScrolling(isScrolling)
     }
 
-    LaunchedEffect(selectedTabId, uniqueItems) {
+    // Reveal the selected tab once per selection. Keying on the item list re-ran
+    // this on every list refresh and snapped the user back while they scrolled.
+    var revealedTabId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(selectedTabId, uniqueItems.isNotEmpty()) {
         val tabId = selectedTabId ?: return@LaunchedEffect
+        if (revealedTabId == tabId) return@LaunchedEffect
         val targetIndex = uniqueItems.indexOfFirst { item ->
             when (item) {
                 is UnifiedItem.SingleTab -> item.tab.id == tabId
@@ -135,6 +139,7 @@ fun TabSheetListView(
         }
         if (targetIndex >= 0) {
             listState.scrollToItem(targetIndex)
+            revealedTabId = tabId
         }
     }
 
