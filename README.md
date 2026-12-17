@@ -16,7 +16,7 @@ Nira (निरा) means pure — शुद्ध / absolute — पूर्�
 [Features](#features) • [Installation](#installation) • [Screenshots](#screenshots) • [Contributing](#contributing)
 
 ## Beta Testing on Google Play Now Available
-Join Play Beta Testing here - [form](https://docs.google.com/forms/d/e/1FAIpQLSfjer0dJlIbDzu0JEplve-JeIryGdXM9m8ZX1UdtNfm-LX43g/viewform?usp=publish-editor)
+Join Play Beta Testing here - [form](https://docs.google.com/forms/d/e/1FAIpQLSfjer0dJlIbDzu0JEplve-JeIryGdXM9m8ZX1UdtNfm-LX43g/viewform?usp=publish-editor), [direct links](https://play.google.com/apps/internaltest/4700360020625515947)
 </div>
 
 > [!WARNING]  
