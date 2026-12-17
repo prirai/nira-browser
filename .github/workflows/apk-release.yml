@@ -147,6 +147,15 @@ jobs:
             -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
             -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
 
+      # Separate invocation: build.gradle turns ABI splits off when a bundle task is requested.
+      - name: Build Release AAB (signed)
+        run: |
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/key.jks" \
+            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
+            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+
       - name: Create or reuse GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -162,4 +171,12 @@ jobs:
         run: |
           gh release upload "${{ steps.tag.outputs.tag }}" \
             app/build/outputs/apk/release/*.apk \
+            --clobber
+
+      - name: Upload Release AAB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ steps.tag.outputs.tag }}" \
+            app/build/outputs/bundle/release/*.aab \
             --clobber
