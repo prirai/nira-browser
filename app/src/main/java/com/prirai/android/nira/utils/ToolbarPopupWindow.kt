@@ -126,12 +126,9 @@ object ToolbarPopupWindow {
                             customTabId
                         )
 
-                        view.get()?.let {
-                            Snackbar.make(
-                                it,
-                                context.getString(R.string.copied),
-                                Snackbar.LENGTH_SHORT
-                            ).show()
+                        // Android 13+ shows its own clipboard confirmation.
+                        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+                            android.widget.Toast.makeText(context, R.string.copied, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     },
                     onPaste = {

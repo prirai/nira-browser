@@ -48,6 +48,7 @@ class SettingsFragment : BaseSettingsFragment() {
             "com.prirai.android.nira.settings.fragment.SyncSettingsFragment" to R.color.settings_icon_sync,
             "com.prirai.android.nira.settings.fragment.PrivacyAndSecuritySettingsFragment" to R.color.settings_icon_privacy,
             "com.prirai.android.nira.settings.fragment.CustomizationSettingsFragment" to R.color.settings_icon_customization,
+            "com.prirai.android.nira.settings.fragment.TabSettingsFragment" to R.color.settings_icon_customization,
             "com.prirai.android.nira.settings.fragment.UnifiedWebAppFragment" to R.color.settings_icon_webapps,
             "addons_settings" to R.color.settings_icon_addons,
             "com.prirai.android.nira.settings.fragment.ImportExportSettingsFragment" to R.color.settings_icon_import_export,

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.clickable
@@ -33,7 +34,6 @@ import com.prirai.android.nira.browser.BrowsingModeManager
 import com.prirai.android.nira.browser.tabgroups.UnifiedTabGroupManager
 import com.prirai.android.nira.browser.tabs.compose.ProfileSwitcherRow
 import com.prirai.android.nira.browser.tabs.compose.TabViewModel
-import com.prirai.android.nira.browser.tabs.compose.TabSheetListView
 import com.prirai.android.nira.databinding.FragmentTabsBottomSheetBinding
 import com.prirai.android.nira.ext.components
 import kotlinx.coroutines.Dispatchers
@@ -576,14 +576,24 @@ class TabsBottomSheetFragment : DialogFragment() {
                     .padding(paddingValues)
             ) {
                 val section by sectionState
+                var selectingTabs by remember { mutableStateOf(false) }
                 // Synced tabs belong to the one profile the account is linked to.
                 val boundSyncProfile by com.prirai.android.nira.browser.sync.FxaSyncManager
                     .getInstance(requireContext()).syncProfileId.collectAsState()
                 val showSynced = (viewModel.currentProfileId.collectAsState().value ?: "default") == boundSyncProfile
-                if (!browsingModeManager.mode.isPrivate) {
+                if (!browsingModeManager.mode.isPrivate && !(selectingTabs && section == com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS)) {
                     SingleChoiceSegmentedButtonRow(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
+                        val extras = listOf(
+                            Triple(R.string.tab_sheet_history, mozilla.components.ui.icons.R.drawable.mozac_ic_history_24) {
+                                com.prirai.android.nira.history.HistoryDialogFragment.show(parentFragmentManager)
+                            },
+                            Triple(R.string.tab_sheet_bookmarks, mozilla.components.ui.icons.R.drawable.mozac_ic_bookmark_24) {
+                                com.prirai.android.nira.browser.bookmark.ui.BookmarksDialogFragment.newInstance()
+                                    .show(parentFragmentManager, "bookmarks")
+                            },
+                        )
                         val entries = listOfNotNull(
                             Triple(com.prirai.android.nira.browser.tabs.compose.TabSheetSection.TABS, R.string.tab_sheet_tabs, mozilla.components.ui.icons.R.drawable.mozac_ic_tab_tray_24),
                             Triple(com.prirai.android.nira.browser.tabs.compose.TabSheetSection.RECENTLY_CLOSED, R.string.tab_sheet_recently_closed, mozilla.components.ui.icons.R.drawable.mozac_ic_delete_24),
@@ -594,7 +604,21 @@ class TabsBottomSheetFragment : DialogFragment() {
                             SegmentedButton(
                                 selected = section == value,
                                 onClick = { sectionState.value = value },
-                                shape = SegmentedButtonDefaults.itemShape(index = i, count = entries.size),
+                                shape = SegmentedButtonDefaults.itemShape(index = i, count = entries.size + extras.size),
+                                icon = {},
+                            ) {
+                                Icon(
+                                    painter = androidx.compose.ui.res.painterResource(icon),
+                                    contentDescription = stringResource(label),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        extras.forEachIndexed { j, (label, icon, open) ->
+                            SegmentedButton(
+                                selected = false,
+                                onClick = open,
+                                shape = SegmentedButtonDefaults.itemShape(index = entries.size + j, count = entries.size + extras.size),
                                 icon = {},
                             ) {
                                 Icon(
@@ -637,18 +661,24 @@ class TabsBottomSheetFragment : DialogFragment() {
                     // of animating one profile's rows into another's.
                     val listProfileId by viewModel.currentProfileId.collectAsState()
                     androidx.compose.runtime.key(listProfileId) {
-                        TabSheetListView(
+                        com.prirai.android.nira.browser.tabs.tree.TabTreeSheet(
                             viewModel = viewModel,
-                            orderManager = composeOrderManager!!,
+                            profileId = listProfileId ?: "default",
                             onTabClick = ::handleTabClickCompose,
-                            onTabClose = ::handleTabCloseCompose,
-                            onTabLongPress = ::handleTabLongPressCompose,
-                            onGroupClick = { groupId ->
-                                viewModel.toggleGroupExpanded(groupId)
+                            onMoveToProfile = { ids -> showMoveToProfileDialog(ids) },
+                            onSelectingChange = { selectingTabs = it },
+                            onNewChildTab = { parentId ->
+                                val store = requireContext().components.store
+                                val parent = store.state.tabs.find { it.id == parentId }
+                                requireContext().components.tabsUseCases.addTab(
+                                    url = "about:homepage",
+                                    selectTab = true,
+                                    parentId = parentId,
+                                    private = parent?.content?.private ?: false,
+                                    contextId = parent?.contextId,
+                                )
+                                dismiss()
                             },
-                            onGroupOptionsClick = { groupId ->
-                                // Show group options menu - could be enhanced
-                            }
                         )
                     }
                     }

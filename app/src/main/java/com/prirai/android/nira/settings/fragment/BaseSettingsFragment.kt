@@ -78,7 +78,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                                 (position < adapter.itemCount - 1 && adapter.getItemViewType(position + 1) == 0)
             
             // Horizontal margins for all items
-            val horizontalMargin = (16 * resources.displayMetrics.density).toInt()
+            val horizontalMargin = (8 * resources.displayMetrics.density).toInt()
             outRect.left = horizontalMargin
             outRect.right = horizontalMargin
             

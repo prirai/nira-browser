@@ -29,24 +29,14 @@ class ReloadStopButtonIntegration(
 
     private var scope: CoroutineScope? = null
 
-    private val reloadStopButton = BrowserToolbar.TwoStateButton(
-        primaryImage = ContextCompat.getDrawable(context, mozilla.components.ui.icons.R.drawable.mozac_ic_arrow_clockwise_24)!!.mutate().apply {
+    // Reload is handled by pull-to-refresh; only show Stop while a page is loading.
+    private val reloadStopButton = mozilla.components.concept.toolbar.Toolbar.ActionButton(
+        imageDrawable = ContextCompat.getDrawable(context, mozilla.components.ui.icons.R.drawable.mozac_ic_cross_24)!!.mutate().apply {
             setTint(context.getColorFromAttr(android.R.attr.textColorPrimary))
         },
-        primaryContentDescription = context.getString(R.string.reload),
-        secondaryImage = ContextCompat.getDrawable(context, mozilla.components.ui.icons.R.drawable.mozac_ic_cross_24)!!.mutate().apply {
-            setTint(context.getColorFromAttr(android.R.attr.textColorPrimary))
-        },
-        secondaryContentDescription = context.getString(R.string.stop),
-        isInPrimaryState = { !store.state.selectedTab?.content?.loading.orFalse() },
-        disableInSecondaryState = false
-    ) {
-        if (store.state.selectedTab?.content?.loading == true) {
-            onStop()
-        } else {
-            onReload()
-        }
-    }
+        contentDescription = context.getString(R.string.stop),
+        visible = { store.state.selectedTab?.content?.loading.orFalse() },
+    ) { onStop() }
 
     init {
         toolbar.addPageAction(reloadStopButton)

@@ -20,7 +20,6 @@ import mozilla.components.feature.contextmenu.ContextMenuFeature
 import mozilla.components.feature.contextmenu.ContextMenuUseCases
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.support.base.feature.LifecycleAwareFeature
-import mozilla.components.ui.widgets.DefaultSnackbarDelegate
 
 class ContextMenuIntegration(
     context: Context,
@@ -35,7 +34,7 @@ class ContextMenuIntegration(
 
     val candidates = run {
         if (sessionId != null) {
-            val snackbarDelegate = DefaultSnackbarDelegate()
+            val snackbarDelegate = ToastSnackbarDelegate()
             listOf(
                 CustomSurfaceSupport.openLinkCandidate(context, tabsUseCases, browserStore, sessionId, private = false),
                 CustomSurfaceSupport.openLinkCandidate(context, tabsUseCases, browserStore, sessionId, private = true),
@@ -78,7 +77,7 @@ class ContextMenuIntegration(
                     launchInApp = { true }
                 )
             )
-            val snackbarDelegate = DefaultSnackbarDelegate()
+            val snackbarDelegate = ToastSnackbarDelegate()
             ContextMenuCandidate.defaultCandidates(
                 context,
                 tabsUseCases,

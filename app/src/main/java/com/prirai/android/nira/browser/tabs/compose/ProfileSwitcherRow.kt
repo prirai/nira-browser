@@ -38,9 +38,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,6 +109,7 @@ fun ProfileSwitcherRow(
                     active = !isPrivateMode && profile.id == currentProfileId,
                     onClick = { onProfileClick(profile) },
                     onLongClick = { onProfileLongClick(profile) },
+                    dropKey = profile.id,
                 )
             }
 
@@ -139,8 +143,13 @@ private fun ProfilePill(
     active: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
+    dropKey: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    androidx.compose.runtime.DisposableEffect(dropKey) {
+        onDispose { if (dropKey != null) TabDragHub.pillBounds.remove(dropKey) }
+    }
+    val hovered = dropKey != null && TabDragHub.hoverProfile == dropKey
     val fallback = neutralRowColors().second
     val container by animateColorAsState(
         targetValue = background ?: fallback,
@@ -153,7 +162,12 @@ private fun ProfilePill(
     Surface(
         shape = RoundedCornerShape(percent = 50),
         color = container,
-        modifier = Modifier.pressScale(interactionSource),
+        border = if (hovered) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = Modifier
+            .pressScale(interactionSource)
+            .then(
+                if (dropKey != null) Modifier.onGloballyPositioned { TabDragHub.pillBounds[dropKey] = it.boundsInRoot() } else Modifier
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -222,4 +236,13 @@ private fun AddProfilePill(onClick: () -> Unit) {
             )
         }
     }
+}
+
+/** Shared between the tab tree (which drags) and the profile pills (which receive drops). */
+object TabDragHub {
+    val pillBounds = androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>()
+    var hoverProfile by androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    fun profileAt(point: androidx.compose.ui.geometry.Offset): String? =
+        pillBounds.entries.firstOrNull { it.value.contains(point) }?.key
 }

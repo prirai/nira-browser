@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="@string/tab_settings_tree">
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="tree_show_guides"
+            app:title="@string/tab_settings_guides"
+            app:summary="@string/tab_settings_guides_summary"
+            app:singleLineTitle="false"
+            app:defaultValue="true" />
+
+        <ListPreference
+            app:key="tree_indent"
+            app:title="@string/tab_settings_indent"
+            app:entries="@array/tree_indent_entries"
+            app:entryValues="@array/tree_indent_values"
+            app:defaultValue="18"
+            app:singleLineTitle="false"
+            app:useSimpleSummaryProvider="true" />
+
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="tree_hidden_count"
+            app:title="@string/tab_settings_hidden_count"
+            app:summary="@string/tab_settings_hidden_count_summary"
+            app:singleLineTitle="false"
+            app:defaultValue="true" />
+
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="tree_bar_outline"
+            app:title="@string/tab_settings_bar_outline"
+            app:summary="@string/tab_settings_bar_outline_summary"
+            app:singleLineTitle="false"
+            app:defaultValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/tab_settings_behavior">
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="tree_auto_reveal"
+            app:title="@string/tab_settings_auto_reveal"
+            app:summary="@string/tab_settings_auto_reveal_summary"
+            app:singleLineTitle="false"
+            app:defaultValue="true" />
+
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="tree_accordion"
+            app:title="@string/tab_settings_accordion"
+            app:summary="@string/tab_settings_accordion_summary"
+            app:singleLineTitle="false"
+            app:defaultValue="false" />
+
+        <ListPreference
+            app:key="tree_close_children"
+            app:title="@string/tab_settings_close_children"
+            app:entries="@array/tree_close_entries"
+            app:entryValues="@array/tree_close_values"
+            app:defaultValue="folded"
+            app:singleLineTitle="false"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+</PreferenceScreen>

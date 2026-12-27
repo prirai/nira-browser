@@ -4,7 +4,7 @@
     <!-- Background -->
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="?attr/colorSurfaceContainer"/>
+            <solid android:color="?attr/colorSurfaceContainerHigh"/>
         </shape>
     </item>
     

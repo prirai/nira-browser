@@ -94,6 +94,18 @@
             </intent>
         </Preference>
 
+        <Preference
+            android:summary="@string/mit_license"
+            android:title="@string/sidebery_credit"
+        >
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:data="https://github.com/mbnuqw/sidebery"
+            >
+                <extra android:name="SOURCE" android:value="SELF" />
+            </intent>
+        </Preference>
+
     </PreferenceCategory>
 
 </PreferenceScreen>
