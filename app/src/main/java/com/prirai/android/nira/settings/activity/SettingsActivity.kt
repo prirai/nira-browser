@@ -86,6 +86,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                         title = headerTitle,
                         onClose = { finish() },
                         showClose = false,
+                        titleStyle = MaterialTheme.typography.headlineMedium,
                         showDragHandle = false,
                         dividerAlpha = null,
                     )
