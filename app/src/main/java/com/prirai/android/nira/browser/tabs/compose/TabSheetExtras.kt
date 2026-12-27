@@ -1,5 +1,10 @@
 package com.prirai.android.nira.browser.tabs.compose
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -124,6 +129,8 @@ fun RecentlyClosedSheet(profileId: String, isPrivate: Boolean, onRestored: () ->
 private data class SyncedDevice(
     val name: String,
     val tabs: List<mozilla.components.browser.storage.sync.TabEntry>,
+    val deviceId: String? = null,
+    val canCloseTabs: Boolean = false,
 )
 
 /** Tabs open on the user's other Firefox Account devices. */
@@ -136,6 +143,8 @@ fun SyncedTabsSheet(onOpen: (String) -> Unit) {
     val signedIn by syncManager.isSignedIn.collectAsState()
     var refreshKey by remember { mutableIntStateOf(0) }
     var syncing by remember { mutableStateOf(false) }
+    val closedRemotely = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    val expanded = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
 
     if (!signedIn) {
         EmptyMessage(stringResource(R.string.synced_tabs_sign_in))
@@ -146,11 +155,16 @@ fun SyncedTabsSheet(onOpen: (String) -> Unit) {
     val devices by produceState<List<SyncedDevice>?>(initialValue = null, refreshKey) {
         value = withContext(Dispatchers.IO) {
             try {
-                val names = syncManager.accountManager.authenticatedAccount()?.deviceConstellation()
-                    ?.state()?.otherDevices.orEmpty().associate { it.id to it.displayName }
+                val constellation = syncManager.accountManager.authenticatedAccount()?.deviceConstellation()
+                // The cached constellation state is empty until devices are fetched.
+                runCatching { constellation?.refreshDevices() }
+                val others = constellation?.state()?.otherDevices.orEmpty().associateBy { it.id }
                 components.remoteTabsStorage.getAll().map { (client, tabs) ->
                     SyncedDevice(
-                        name = names[client.id] ?: context.getString(R.string.synced_tabs_unknown_device),
+                        name = others[client.id]?.displayName ?: context.getString(R.string.synced_tabs_unknown_device),
+                        deviceId = client.id,
+                        canCloseTabs = others[client.id]?.capabilities
+                            ?.contains(mozilla.components.concept.sync.DeviceCapability.CLOSE_TABS) == true,
                         tabs = tabs.sortedByDescending { it.lastUsed }.mapNotNull { it.active() },
                     )
                 }.filter { it.tabs.isNotEmpty() }
@@ -183,17 +197,65 @@ fun SyncedTabsSheet(onOpen: (String) -> Unit) {
             list.isEmpty() -> EmptyMessage(stringResource(R.string.synced_tabs_empty))
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 list.forEachIndexed { d, device ->
-                    item(key = "device-$d") { NiraSectionHeader(title = device.name) }
-                    itemsIndexed(device.tabs, key = { i, _ -> "synced-$d-$i" }) { index, entry ->
+                    val open = expanded[device.name] == true
+                    item(key = "device-$d") {
+                        NiraCardRow(
+                            title = device.name,
+                            isTopRow = true,
+                            isBottomRow = !open,
+                            showDivider = open,
+                            minRowHeight = 56.dp,
+                            dividerIndent = 16.dp,
+                            onClick = { expanded[device.name] = !open },
+                            subtitle = {
+                                Text(
+                                    text = pluralStringResource(R.plurals.synced_tabs_count, device.tabs.size, device.tabs.size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            trailing = {
+                                Icon(
+                                    if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = null,
+                                )
+                            },
+                        )
+                        Spacer(Modifier.height(if (open) 0.dp else 8.dp))
+                    }
+                    if (!open) return@forEachIndexed
+                    val visibleTabs = device.tabs.filter { "${device.deviceId}|${it.url}" !in closedRemotely }
+                    itemsIndexed(visibleTabs, key = { i, _ -> "synced-$d-$i" }) { index, entry ->
                         NiraCardRow(
                             title = entry.title.ifBlank { entry.url },
-                            isTopRow = index == 0,
-                            isBottomRow = index == device.tabs.lastIndex,
-                            showDivider = index != device.tabs.lastIndex,
+                            isTopRow = false,
+                            isBottomRow = index == visibleTabs.lastIndex,
+                            showDivider = index != visibleTabs.lastIndex,
                             minRowHeight = 56.dp,
                             dividerIndent = 60.dp,
                             onClick = { onOpen(entry.url) },
                             leading = { FaviconImageFromUrl(url = entry.url, title = entry.title) },
+                            trailing = if (device.canCloseTabs && device.deviceId != null) {
+                                {
+                                    IconButton(onClick = {
+                                        closedRemotely += "${device.deviceId}|${entry.url}"
+                                        scope.launch(Dispatchers.IO) {
+                                            runCatching {
+                                                syncManager.accountManager.authenticatedAccount()?.deviceConstellation()
+                                                    ?.sendCommandToDevice(
+                                                        device.deviceId,
+                                                        mozilla.components.concept.sync.DeviceCommandOutgoing.CloseTab(listOf(entry.url)),
+                                                    )
+                                            }
+                                        }
+                                    }) {
+                                        Icon(
+                                            Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.synced_tabs_close_remote),
+                                        )
+                                    }
+                                }
+                            } else null,
                             subtitle = {
                                 Text(
                                     text = entry.url,
@@ -204,6 +266,7 @@ fun SyncedTabsSheet(onOpen: (String) -> Unit) {
                                 )
                             },
                         )
+                        if (index == visibleTabs.lastIndex) Spacer(Modifier.height(8.dp))
                     }
                 }
             }

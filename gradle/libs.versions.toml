@@ -132,6 +132,8 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "play-services-auth" }
 remotesettings = { group = "org.mozilla.appservices", name = "remotesettings", version.ref = "remotesettings" }
 service-digitalassetlinks = { group = "org.mozilla.components", name = "service-digitalassetlinks", version.ref = "components" }
+service-sync-autofill = { group = "org.mozilla.components", name = "service-sync-autofill", version.ref = "components" }
+service-sync-logins = { group = "org.mozilla.components", name = "service-sync-logins", version.ref = "components" }
 service-firefox-accounts = { group = "org.mozilla.components", name = "service-firefox-accounts", version.ref = "components" }
 service-location = { group = "org.mozilla.components", name = "service-location", version.ref = "components" }
 support-appservices = { group = "org.mozilla.components", name = "support-appservices", version.ref = "components" }

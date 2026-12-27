@@ -67,6 +67,7 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
         if (!isMainProcess()) {
             return
         }
+        com.prirai.android.nira.browser.passwords.DeviceLock.install(this)
         if (BuildConfig.DEBUG) {
             android.os.StrictMode.setThreadPolicy(
                 android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build()
@@ -77,6 +78,20 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             mozilla.components.support.base.log.Log.addSink(
                 mozilla.components.support.base.log.sink.AndroidLogSink()
             )
+        } else {
+            // R8 strips Log.d/i/w in release, so surface Firefox Account / sync failures at error level.
+            mozilla.components.support.base.log.Log.addSink(object : mozilla.components.support.base.log.sink.LogSink {
+                override fun log(
+                    priority: mozilla.components.support.base.log.Log.Priority,
+                    tag: String?,
+                    throwable: Throwable?,
+                    message: String,
+                ) {
+                    if (priority < mozilla.components.support.base.log.Log.Priority.WARN) return
+                    if (tag?.contains("FxA", ignoreCase = true) != true && tag?.contains("Sync", ignoreCase = true) != true) return
+                    android.util.Log.e("FxaDiag", "[$tag] $message", throwable)
+                }
+            })
         }
 
         // LogFactProcessor forwards every mozilla-components Fact to logcat

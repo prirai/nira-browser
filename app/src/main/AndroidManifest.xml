@@ -46,6 +46,7 @@
 
   <application
         android:name=".BrowserApp"
+        android:manageSpaceActivity="com.prirai.android.nira.storage.StorageManagerActivity"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/backup_rules"
@@ -117,6 +118,22 @@
             android:name=".game.Game2048Activity"
             android:label="@string/play_2048"
             android:theme="@style/AppThemeAddons"
+        />
+
+    <activity
+            android:name=".browser.passwords.CredentialsActivity"
+            android:label="@string/credentials_title"
+            android:theme="@style/AppThemeAddonWindow"
+            android:exported="false"
+            android:excludeFromRecents="true"
+        />
+
+    <activity
+            android:name=".storage.StorageManagerActivity"
+            android:label="@string/storage_manager_title"
+            android:theme="@style/AppThemeAddonWindow"
+            android:exported="true"
+            android:excludeFromRecents="true"
         />
 
     <activity

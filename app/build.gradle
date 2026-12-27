@@ -182,6 +182,9 @@ dependencies {
     implementation libs.feature.findinpage
     implementation libs.feature.accounts
     implementation libs.service.firefox.accounts
+    implementation libs.service.sync.logins
+    implementation libs.service.sync.autofill
+    implementation "androidx.biometric:biometric:1.1.0"
     implementation libs.feature.qr
     implementation libs.feature.recentlyclosed
     // Added: for Firefox Account sync (bookmarks/history/tabs)

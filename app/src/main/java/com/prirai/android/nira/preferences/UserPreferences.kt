@@ -114,7 +114,6 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
     var autoFontSize by booleanPreference(AUTO_FONT_SIZE, true)
     var fontSizeFactor by floatPreference(FONT_SIZE_FACTOR, 1f)
 
-    var stackFromBottom by booleanPreference(STACK_FROM_BOTTOM, false)
     var showContextualToolbar by booleanPreference(SHOW_CONTEXTUAL_TOOLBAR, true)
     var showTabGroupBar by booleanPreference(SHOW_TAB_GROUP_BAR, true)
     var swipeToRefresh by booleanPreference(SWIPE_TO_REFRESH, true)
@@ -149,7 +148,6 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
             }
         }
     var showShortcuts by booleanPreference(SHOW_SHORTCUTS, true)
-    var loadShortcutIcons by booleanPreference(LOAD_SHORTCUT_ICONS, true)
 
     // ETP (Enhanced Tracking Protection) level: 0=None, 1=Standard(recommended), 2=Strict, 3=Custom
     var etpLevel: Int
@@ -201,15 +199,12 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
 
     fun isDohProviderSelectable(): Boolean = dohMode == DOH_INCREASED || dohMode == DOH_MAX
 
-    // SECURITY: Third-party certificate trust disabled for security
-    // var trustThirdPartyCerts by booleanPreference(TRUST_THIRD_PARTY_CERTS, false)
     var bookmarkSortType by intPreference(BOOKMARK_SORT_TYPE, BookmarkSortType.MANUAL.ordinal)
     
     // Icon size preference (0.8 to 1.5 scale)
     var toolbarIconSize by floatPreference(TOOLBAR_ICON_SIZE, 1.0f)
     
     // Interface font scale (0.8 to 1.3 scale)
-    var interfaceFontScale by floatPreference(INTERFACE_FONT_SCALE, 1.0f)
     
     // AMOLED mode - pure black backgrounds for OLED displays
     var amoledMode by booleanPreference(AMOLED_MODE, false)
@@ -225,6 +220,11 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
     var syncTabsEnabled by booleanPreference(SYNC_TABS_ENABLED, true)
     var syncProfileId by stringPreference(SYNC_PROFILE_ID, "default")
     var syncBookmarksEnabled by booleanPreference(SYNC_BOOKMARKS_ENABLED, true)
+    var syncPasswordsEnabled by booleanPreference(SYNC_PASSWORDS_ENABLED, true)
+    var syncCreditCardsEnabled by booleanPreference(SYNC_CREDIT_CARDS_ENABLED, true)
+    var syncAddressesEnabled by booleanPreference(SYNC_ADDRESSES_ENABLED, true)
+    var passwordManager by stringPreference(PASSWORD_MANAGER, "firefox")
+    var passwordLockEnabled by booleanPreference(PASSWORD_LOCK_ENABLED, true)
 
     // Status bar blur - forced enabled on Android 12+, disabled on older versions
     val statusBarBlurEnabled: Boolean
@@ -266,7 +266,6 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
         const val AUTO_FONT_SIZE = "auto_font_size"
         const val FONT_SIZE_FACTOR = "font_size_factor"
         const val HIDE_URL_BAR = "hide_url_bar"
-        const val STACK_FROM_BOTTOM = "stack_from_bottom"
         const val SHOW_CONTEXTUAL_TOOLBAR = "show_contextual_toolbar"
         const val SHOW_TAB_GROUP_BAR = "show_tab_group_bar"
         const val SWIPE_TO_REFRESH = "swipe_to_refresh"
@@ -280,14 +279,11 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
         const val SAFE_BROWSING = "safe_browsing"
         const val TRACKING_PROTECTION = "tracking_protection"
         const val SHOW_SHORTCUTS = "show_shortcuts"
-        const val TRUST_THIRD_PARTY_CERTS = "trust_third_party_certs"
         const val HOMEPAGE_BACKGROUND_CHOICE = "homepage_background_choice"
         const val HOMEPAGE_BACKGROUND_URL = "homepage_background_url"
-        const val LOAD_SHORTCUT_ICONS = "load_shortcut_icons"
         const val BOOKMARK_SORT_TYPE = "bookmark_sort_type"
         const val STATUS_BAR_BLUR = "status_bar_blur"
         const val TOOLBAR_ICON_SIZE = "toolbar_icon_size"
-        const val INTERFACE_FONT_SCALE = "interface_font_scale"
         const val AMOLED_MODE = "amoled_mode"
         const val DYNAMIC_COLORS = "dynamic_colors"
         const val KEEP_WALLPAPER_DIMMED = "keep_wallpaper_dimmed"
@@ -295,6 +291,11 @@ class UserPreferences(appContext: Context) : mozilla.components.support.ktx.andr
         const val SYNC_TABS_ENABLED = "sync_tabs_enabled"
         const val SYNC_PROFILE_ID = "sync_profile_id"
         const val SYNC_BOOKMARKS_ENABLED = "sync_bookmarks_enabled"
+        const val SYNC_PASSWORDS_ENABLED = "sync_passwords_enabled"
+        const val SYNC_CREDIT_CARDS_ENABLED = "sync_credit_cards_enabled"
+        const val SYNC_ADDRESSES_ENABLED = "sync_addresses_enabled"
+        const val PASSWORD_MANAGER = "password_manager"
+        const val PASSWORD_LOCK_ENABLED = "password_lock_enabled"
         const val ADDON_SORT = "addon_sort"
         const val ETP_LEVEL = "etp_level"
         const val ETP_CRYPTOMINERS = "etp_cryptominers"

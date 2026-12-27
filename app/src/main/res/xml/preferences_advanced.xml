@@ -37,16 +37,6 @@
 
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Security">
-
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
-            app:key="@string/key_trust_third_party_certs"
-            app:title="@string/trust_third_party_certs"
-            app:singleLineTitle="false"
-            app:defaultValue="false" />
-
-    </PreferenceCategory>
-
     <PreferenceCategory android:title="Downloads">
         
         <com.prirai.android.nira.settings.InfoSwitchPreference

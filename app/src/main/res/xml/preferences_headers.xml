@@ -21,6 +21,14 @@
         android:title="@string/settings_sync"
         android:singleLineTitle="false"/>
     
+    <!-- Shown only while signed in to Firefox Sync -->
+    <androidx.preference.Preference
+        android:key="credentials_header"
+        android:icon="@drawable/mozac_ic_lock_24"
+        android:title="@string/credentials_title"
+        android:singleLineTitle="false"
+        android:visible="false"/>
+
     <androidx.preference.Preference
         android:fragment="com.prirai.android.nira.settings.fragment.PrivacyAndSecuritySettingsFragment"
         android:icon="@drawable/mozac_ic_shield_24"
