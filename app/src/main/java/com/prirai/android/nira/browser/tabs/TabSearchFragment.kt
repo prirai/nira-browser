@@ -464,6 +464,7 @@ private fun TabSearchSheetContent(
         NiraSheetHeader(
             title = stringResource(R.string.tabsearch_title),
             onClose = onDismiss,
+            showClose = false,
         )
 
         NiraSearchField(
