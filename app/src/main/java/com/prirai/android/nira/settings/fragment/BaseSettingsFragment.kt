@@ -1,6 +1,14 @@
 package com.prirai.android.nira.settings.fragment
 
+import android.animation.ValueAnimator
 import android.graphics.Canvas
+import android.graphics.Path
+import android.graphics.RectF
+import androidx.preference.PreferenceGroupAdapter
+import com.prirai.android.nira.ui.theme.tintedForProfile
+import android.graphics.drawable.GradientDrawable
+import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Bundle
@@ -12,6 +20,19 @@ import androidx.preference.Preference.OnPreferenceClickListener
 import androidx.preference.PreferenceFragmentCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.prirai.android.nira.R
+
+/** The same colour scheme the Compose windows (Credentials, Storage) use, so XML settings pages match. */
+fun settingsColorScheme(context: android.content.Context): androidx.compose.material3.ColorScheme {
+    val prefs = com.prirai.android.nira.preferences.UserPreferences(context)
+    val base = com.prirai.android.nira.ui.theme.niraBaseColorScheme(
+        context,
+        com.prirai.android.nira.theme.ThemeManager.isDarkMode(context),
+        prefs.amoledMode,
+        prefs.dynamicColors,
+    )
+    val profiles = com.prirai.android.nira.browser.profile.ProfileManager.getInstance(context.applicationContext)
+    return base.tintedForProfile(com.prirai.android.nira.ui.theme.ProfileTheme.themeProfile(profiles))
+}
 
 abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
 
@@ -25,6 +46,12 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         super.onViewCreated(view, savedInstanceState)
         
         // Apply iOS-style grouped styling with custom dividers
+        arguments?.getString("scroll_to_key")?.let { key ->
+            listView.post {
+                scrollToPreference(key)
+                listView.postDelayed({ highlight(key) }, 350)
+            }
+        }
         listView.apply {
             // Disable default divider
             setDivider(null)
@@ -35,6 +62,25 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         }
     }
     
+    private var highlightPos = -1
+    private var highlightAlpha = 0f
+
+    private fun highlight(key: String) {
+        val list = view?.let { listView } ?: return
+        highlightPos = (list.adapter as? PreferenceGroupAdapter)?.getPreferenceAdapterPosition(key) ?: return
+        ValueAnimator.ofFloat(0.6f, 0f).apply {
+            duration = 1800
+            startDelay = 400
+            addUpdateListener {
+                highlightAlpha = it.animatedValue as Float
+                list.invalidate()
+            }
+            start()
+        }
+        highlightAlpha = 0.6f
+        list.invalidate()
+    }
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         // Override in subclasses
     }
@@ -47,8 +93,10 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
      */
     private inner class GroupedPreferenceItemDecoration : RecyclerView.ItemDecoration() {
         
+        private val scheme = settingsColorScheme(requireContext())
+        private val density = resources.displayMetrics.density
         private val dividerPaint = Paint().apply {
-            color = ContextCompat.getColor(requireContext(), R.color.preference_divider)
+            color = scheme.outlineVariant.toArgb()
             strokeWidth = 1f
         }
         
@@ -105,6 +153,8 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 
                 if (position == RecyclerView.NO_POSITION) continue
 
+                if (position == highlightPos && highlightAlpha > 0f) drawHighlight(canvas, child, adapter, position)
+
                 // Do not draw a divider for the last item in the adapter
                 if (position == adapter.itemCount - 1) continue
                 
@@ -114,22 +164,44 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 // Do not draw a divider for categories, or if the next item is a category
                 if (isCurrentCategory || isNextCategory) continue
                 
-                val dividerLeft = child.left.toFloat()
-                val dividerRight = child.right.toFloat()
+                val dividerLeft = child.left + 16 * density
+                val dividerRight = child.right - 16 * density
                 val dividerY = child.bottom.toFloat()
                 
                 canvas.drawLine(dividerLeft, dividerY, dividerRight, dividerY, dividerPaint)
             }
         }
         
-        private fun applyBackground(view: View, isFirst: Boolean, isLast: Boolean) {
-            val backgroundRes = when {
-                isFirst && isLast -> R.drawable.preference_background_single
-                isFirst -> R.drawable.preference_background_top
-                isLast -> R.drawable.preference_background_bottom
-                else -> R.drawable.preference_background_middle
+        private fun drawHighlight(canvas: Canvas, child: View, adapter: RecyclerView.Adapter<*>, position: Int) {
+            val isFirst = position == 0 || adapter.getItemViewType(position - 1) == 0
+            val isLast = position == adapter.itemCount - 1 || adapter.getItemViewType(position + 1) == 0
+            val r = 24 * density
+            val top = if (isFirst) r else 0f
+            val bottom = if (isLast) r else 0f
+            val path = Path().apply {
+                addRoundRect(
+                    RectF(child.left.toFloat(), child.top.toFloat(), child.right.toFloat(), child.bottom.toFloat()),
+                    floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom),
+                    Path.Direction.CW,
+                )
             }
-            view.setBackgroundResource(backgroundRes)
+            val paint = Paint().apply {
+                color = scheme.primary.toArgb()
+                alpha = (highlightAlpha * 255).toInt()
+            }
+            canvas.drawPath(path, paint)
+        }
+
+        private fun applyBackground(view: View, isFirst: Boolean, isLast: Boolean) {
+            val r = 24 * density
+            val top = if (isFirst) r else 0f
+            val bottom = if (isLast) r else 0f
+            view.background = GradientDrawable().apply {
+                setColor(scheme.surfaceContainerHigh.toArgb())
+                cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
+            }
+            view.findViewById<TextView>(android.R.id.title)?.setTextColor(scheme.onSurface.toArgb())
+            view.findViewById<TextView>(android.R.id.summary)?.setTextColor(scheme.onSurfaceVariant.toArgb())
         }
     }
 

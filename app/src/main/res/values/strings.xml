@@ -1415,4 +1415,6 @@
     <string name="tree_back">Back</string>
     <string name="tree_duplicates_closed">Closed %1$d duplicate tabs</string>
     <string name="tree_bookmarked_n">Bookmarked %1$d tabs</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No matching settings</string>
 </resources>

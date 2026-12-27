@@ -3,7 +3,28 @@ package com.prirai.android.nira.settings.activity
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.prirai.android.nira.ui.components.NiraCardRow
+import com.prirai.android.nira.ui.components.NiraSearchField
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,6 +44,20 @@ import com.prirai.android.nira.theme.applyCompleteTheme
 class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
     private var headerTitle by mutableStateOf("")
     private var backDepth by mutableIntStateOf(0)
+    private val searchState = TextFieldState()
+    private val searchIndex by lazy { SettingsSearchIndex.build(this) }
+
+    private fun openSearchResult(entry: SettingsSearchEntry) {
+        searchState.clearText()
+        val fragment = supportFragmentManager.fragmentFactory.instantiate(classLoader, entry.fragment).apply {
+            arguments = Bundle().apply { entry.key?.let { putString(EXTRA_SCROLL_TO, it) } }
+        }
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.container, fragment)
+            .addToBackStack(null)
+            .commit()
+        title = entry.pageTitle
+    }
 
     override fun onTitleChanged(title: CharSequence?, color: Int) {
         super.onTitleChanged(title, color)
@@ -46,21 +81,80 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                 amoledMode = prefs.amoledMode,
                 dynamicColor = prefs.dynamicColors,
             ) {
-                NiraSheetHeader(
-                    title = headerTitle,
-                    onClose = { finish() },
-                    onBack = if (backDepth > 0) ({ onSupportNavigateUp() }) else null,
-                    showClose = backDepth == 0,
-                    showDragHandle = false,
-                    dividerAlpha = null,
-                )
+                Column {
+                    NiraSheetHeader(
+                        title = headerTitle,
+                        onClose = { finish() },
+                        showClose = false,
+                        showDragHandle = false,
+                        dividerAlpha = null,
+                    )
+                    if (backDepth == 0) {
+                        NiraSearchField(
+                            state = searchState,
+                            placeholder = stringResource(R.string.settings_search_hint),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        )
+                    }
+                }
+            }
+        }
+
+        findViewById<ComposeView>(R.id.search_results).setContent {
+            val prefs = UserPreferences(this)
+            NiraTheme(
+                darkTheme = ThemeManager.isDarkMode(this),
+                amoledMode = prefs.amoledMode,
+                dynamicColor = prefs.dynamicColors,
+            ) {
+                val query = searchState.text.toString().trim()
+                if (query.isNotEmpty() && backDepth == 0) {
+                    val matches = remember(query) {
+                        searchIndex.filter {
+                            it.title.contains(query, true) || it.summary.contains(query, true) ||
+                                it.pageTitle.contains(query, true)
+                        }
+                    }
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                        if (matches.isEmpty()) {
+                            Text(
+                                stringResource(R.string.settings_search_empty),
+                                modifier = Modifier.padding(24.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        LazyColumn(Modifier.fillMaxSize().navigationBarsPadding()) {
+                            itemsIndexed(matches) { index, entry ->
+                                NiraCardRow(
+                                    title = entry.title,
+                                    isTopRow = index == 0,
+                                    isBottomRow = index == matches.lastIndex,
+                                    showDivider = index != matches.lastIndex,
+                                    minRowHeight = 56.dp,
+                                    dividerIndent = 16.dp,
+                                    onClick = { openSearchResult(entry) },
+                                    subtitle = {
+                                        Text(
+                                            listOf(entry.pageTitle, entry.summary).filter { it.isNotBlank() }.joinToString(" · "),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
         // Apply background color for AMOLED mode
-        val bgColor = com.prirai.android.nira.theme.ThemeManager.getBackgroundColor(this)
+        val bgColor = com.prirai.android.nira.settings.fragment.settingsColorScheme(this).surface.toArgb()
         window.decorView.setBackgroundColor(bgColor)
-        findViewById<android.view.View>(R.id.container)?.setBackgroundColor(bgColor)
+        findViewById<View>(R.id.settings_root)?.setBackgroundColor(bgColor)
+        findViewById<View>(R.id.container)?.setBackgroundColor(bgColor)
 
         if (savedInstanceState == null) {
             supportFragmentManager
@@ -77,8 +171,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
             }
         }
 
-        findViewById<View>(R.id.header)?.applyPersistentInsets(applyBottom = false)
-        findViewById<View>(R.id.container)?.applyPersistentInsets(applyTop = false)
+        findViewById<View>(R.id.settings_root)?.applyPersistentInsets()
 
         title = getString(R.string.settings)
         supportFragmentManager.addOnBackStackChangedListener {
@@ -127,5 +220,6 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
     companion object {
         const val EXTRA_OPEN_FRAGMENT = "open_fragment"
         const val EXTRA_OPEN_TITLE = "open_title"
+        const val EXTRA_SCROLL_TO = "scroll_to_key"
     }
 }
