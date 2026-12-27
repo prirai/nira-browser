@@ -10,7 +10,6 @@
     android:paddingTop="4dp"
     android:paddingBottom="8dp"
     android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-    android:textSize="18sp"
     android:textColor="?attr/colorOnSurface"
     android:textStyle="bold"
     android:ellipsize="end"
