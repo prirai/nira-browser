@@ -29,7 +29,10 @@ import androidx.core.content.FileProvider
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -106,6 +109,7 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var selectedIds by remember { mutableStateOf(emptySet<String>()) }
     var renameTarget by remember { mutableStateOf<DownloadState?>(null) }
+    var deleteTargets by remember { mutableStateOf<List<DownloadState>?>(null) }
 
     val selected = downloads.values.filter { it.id in selectedIds }
     val selectionMode = selected.isNotEmpty()
@@ -152,12 +156,7 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
                     Icon(Icons.Default.FolderOpen, contentDescription = stringResource(R.string.open_downloads_folder))
                 }
                 if (completedDownloads.isNotEmpty()) {
-                    IconButton(onClick = {
-                        completedDownloads.forEach {
-                            context.components.store.dispatch(DownloadAction.RemoveDownloadAction(it.id))
-                        }
-                        selectedIds = emptySet()
-                    }) {
+                    IconButton(onClick = { deleteTargets = completedDownloads }) {
                         Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.clear_completed))
                     }
                 }
@@ -174,6 +173,7 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
                     selected = selected,
                     onClear = { selectedIds = emptySet() },
                     onRename = { renameTarget = selected.singleOrNull() },
+                    onDelete = { deleteTargets = selected },
                     onDone = { selectedIds = emptySet() },
                 )
             } else {
@@ -266,6 +266,18 @@ fun DownloadsScreen(onDismiss: () -> Unit) {
 
     torrentDetails?.let { hash ->
         TorrentDetailsDialog(hash = hash, onDismiss = { torrentDetails = null })
+    }
+
+    deleteTargets?.let { targets ->
+        DeleteDownloadsDialog(
+            downloads = targets,
+            onDismiss = { deleteTargets = null },
+            onConfirm = { deleteFiles ->
+                targets.forEach { deleteDownload(context, it, deleteFiles) }
+                deleteTargets = null
+                selectedIds = emptySet()
+            },
+        )
     }
 
     renameTarget?.let { target ->
@@ -430,6 +442,7 @@ private fun DownloadSelectionBar(
     selected: List<DownloadState>,
     onClear: () -> Unit,
     onRename: () -> Unit,
+    onDelete: () -> Unit,
     onDone: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -463,10 +476,7 @@ private fun DownloadSelectionBar(
                 Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.rename_action))
             }
         }
-        IconButton(onClick = {
-            selected.forEach { deleteDownload(context, it) }
-            onDone()
-        }) {
+        IconButton(onClick = onDelete) {
             Icon(
                 Icons.Default.Delete,
                 contentDescription = stringResource(R.string.delete),
@@ -474,6 +484,38 @@ private fun DownloadSelectionBar(
             )
         }
     }
+}
+
+/** Confirms removal; files are only deleted when the user opts in. */
+@Composable
+private fun DeleteDownloadsDialog(
+    downloads: List<DownloadState>,
+    onDismiss: () -> Unit,
+    onConfirm: (deleteFiles: Boolean) -> Unit,
+) {
+    var deleteFiles by remember { mutableStateOf(false) }
+    val count = downloads.size
+    NiraAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(pluralStringResource(R.plurals.delete_downloads_title, count, count)) },
+        text = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { deleteFiles = !deleteFiles },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = deleteFiles, onCheckedChange = { deleteFiles = it })
+                Text(stringResource(R.string.delete_downloads_files))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(deleteFiles) }) {
+                Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -767,14 +809,14 @@ private fun openDownloadsFolder(context: Context) {
     }
 }
 
-private fun deleteDownload(context: Context, download: DownloadState) {
+private fun deleteDownload(context: Context, download: DownloadState, deleteFiles: Boolean) {
     if (download.status in ACTIVE_STATUSES) {
         DownloadController.cancel(context, download)
         return
     }
     context.components.store.dispatch(DownloadAction.RemoveDownloadAction(download.id))
-    download.filePath.let { path ->
-        try { java.io.File(path).delete() } catch (e: Exception) { /* ignore */ }
+    if (deleteFiles) {
+        try { java.io.File(download.filePath).delete() } catch (e: Exception) { /* ignore */ }
     }
 }
 

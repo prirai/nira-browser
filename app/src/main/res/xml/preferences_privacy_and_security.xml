@@ -4,6 +4,32 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <PreferenceCategory android:title="@string/passwords_section">
+
+        <ListPreference
+            app:key="@string/key_password_manager"
+            app:title="@string/password_manager_title"
+            app:icon="@drawable/mozac_ic_lock_24"
+            app:entries="@array/password_manager_entries"
+            app:entryValues="@array/password_manager_values"
+            app:defaultValue="firefox"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false" />
+
+        <Preference
+            app:key="@string/key_manage_passwords"
+            app:title="@string/manage_passwords_title"
+            app:singleLineTitle="false" />
+
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="@string/key_password_lock"
+            app:title="@string/password_lock_title"
+            app:summary="@string/password_lock_summary"
+            app:singleLineTitle="false"
+            app:defaultValue="true"/>
+
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="Enhanced Tracking Protection">
 
         <com.prirai.android.nira.settings.MaterialSwitchPreference
@@ -126,16 +152,11 @@
     <PreferenceCategory android:title="Clear Browsing Data">
 
         <Preference
-            app:key="@string/key_clear_history"
-            app:title="@string/clear_history"/>
-
-        <Preference
-            app:key="@string/key_clear_cookies"
-            app:title="@string/clear_cookies"/>
-
-        <Preference
-            app:key="@string/key_clear_cache"
-            app:title="@string/clear_cache"/>
+            app:key="open_storage_manager"
+            app:icon="@drawable/mozac_ic_delete_24"
+            app:singleLineTitle="false"
+            app:title="@string/storage_manager_title"
+            app:summary="@string/storage_entry_summary"/>
 
     </PreferenceCategory>
 
@@ -150,10 +171,6 @@
             app:title="@string/site_exceptions_title"
             app:infoText="@string/site_exceptions_summary"
             app:fragment="com.prirai.android.nira.settings.fragment.SiteExceptionsFragment" />
-
-        <Preference
-            app:key="@string/key_clear_permissions"
-            app:title="@string/clear_permissions"/>
 
     </PreferenceCategory>
 

@@ -167,26 +167,7 @@ class CustomizationSettingsFragment : BaseSettingsFragment() {
             }
         )
 
-        switchPreference(
-            preference = requireContext().resources.getString(R.string.key_stack_from_bottom),
-            isChecked = UserPreferences(requireContext()).stackFromBottom,
-            onCheckChange = {
-                UserPreferences(requireContext()).stackFromBottom = it
-                Toast.makeText(
-                    context,
-                    requireContext().resources.getText(R.string.app_restart),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        )
 
-        switchPreference(
-            preference = requireContext().resources.getString(R.string.key_load_shortcut_icons),
-            isChecked = UserPreferences(requireContext()).loadShortcutIcons,
-            onCheckChange = {
-                UserPreferences(requireContext()).loadShortcutIcons = it
-            }
-        )
 
         clickablePreference(
             preference = requireContext().resources.getString(R.string.key_app_theme_type),
@@ -239,10 +220,6 @@ class CustomizationSettingsFragment : BaseSettingsFragment() {
             onClick = { showIconSizeDialog() }
         )
 
-        clickablePreference(
-            preference = "interface_font_scale",
-            onClick = { showFontScaleDialog() }
-        )
 
         switchPreference(
             preference = requireContext().resources.getString(R.string.key_show_contextual_toolbar),
@@ -385,29 +362,6 @@ class CustomizationSettingsFragment : BaseSettingsFragment() {
                 showIconPreview = true,
                 onConfirm = { value ->
                     userPreferences.toolbarIconSize = value
-                    Toast.makeText(
-                        context,
-                        requireContext().resources.getText(R.string.app_restart),
-                        Toast.LENGTH_LONG
-                    ).show()
-                },
-                onDismiss = onDismiss,
-            )
-        }
-    }
-
-    private fun showFontScaleDialog() {
-        val userPreferences = UserPreferences(requireContext())
-        showNiraDialog { onDismiss ->
-            SizePickerDialog(
-                title = getString(R.string.interface_font_scale),
-                previewLabel = getString(R.string.interface_font_scale_preview),
-                initialValue = userPreferences.interfaceFontScale,
-                valueRange = 0.8f..1.3f,
-                steps = 4,
-                showIconPreview = false,
-                onConfirm = { value ->
-                    userPreferences.interfaceFontScale = value
                     Toast.makeText(
                         context,
                         requireContext().resources.getText(R.string.app_restart),

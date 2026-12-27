@@ -369,13 +369,9 @@ class TorrentEngine private constructor(context: Context) {
         if (deleteFiles && record != null) {
             record.exported.values.forEach { runCatching { app.contentResolver.delete(Uri.parse(it), null, null) } }
         }
-        if (handle != null) {
-            if (deleteFiles) {
-                session.remove(handle, org.libtorrent4j.swig.session_handle.delete_files)
-            } else {
-                session.remove(handle)
-            }
-        }
+        if (handle != null) session.remove(handle)
+        // The app-storage copy is useless once the torrent is gone; the Downloads copy is the user's.
+        if (record != null) scope.launch(Dispatchers.IO) { deleteAppCopy(record) }
         File(torrentDir, "$hash.torrent").delete()
         TorrentNotifications.cancelPrompt(app, hash)
         persist()
@@ -466,9 +462,9 @@ class TorrentEngine private constructor(context: Context) {
         val record = records[hash] ?: return
         if (record.finished) return
         record.finished = true
-        val ask = record.seedChoice == SeedChoice.UNDECIDED
         if (record.seedChoice != SeedChoice.SEED) {
-            // Never upload without consent: stop right away and ask.
+            // Never upload without consent; seeding is opt-in while downloading, so otherwise stop.
+            record.seedChoice = SeedChoice.DECLINED
             handle.unsetFlags(TorrentFlags.AUTO_MANAGED)
             handle.pause()
             record.paused = true
@@ -477,13 +473,12 @@ class TorrentEngine private constructor(context: Context) {
         refresh()
         scope.launch {
             exportAndMaybeRelease(record)
-            if (ask && records.containsKey(hash)) TorrentNotifications.postSeedPrompt(app, hash, record.name)
         }
     }
 
     /**
      * libtorrent needs a real path, so data is downloaded into app storage and then copied into the
-     * user's public Downloads folder. The app copy is dropped once seeding is declined.
+     * user's public Downloads folder. The app copy is dropped unless the user opted in to seeding.
      */
     private fun exportAndMaybeRelease(record: Record) {
         if (record.exporting || record.released) return
@@ -505,7 +500,7 @@ class TorrentEngine private constructor(context: Context) {
             val allExported = info != null && (0 until info.numFiles()).all {
                 !record.wanted.getOrElse(it) { true } || it in record.exported
             }
-            if (allExported && record.seedChoice == SeedChoice.DECLINED) release(record)
+            if (allExported && record.seedChoice != SeedChoice.SEED) release(record)
         } catch (t: Throwable) {
             Log.w(TAG, "Saving to Downloads failed", t)
         } finally {
@@ -517,8 +512,24 @@ class TorrentEngine private constructor(context: Context) {
 
     private fun release(record: Record) {
         handles.remove(record.hash)?.let { session.remove(it) }
-        File(record.savePath, record.name).let { if (it.isDirectory) it.deleteRecursively() else it.delete() }
+        deleteAppCopy(record)
         record.released = true
+    }
+
+    private fun deleteAppCopy(record: Record) {
+        File(record.savePath, record.name).let { if (it.isDirectory) it.deleteRecursively() else it.delete() }
+    }
+
+    /** Removes data in app storage that no live torrent owns (left by removed or older-build torrents). */
+    suspend fun clearUnusedData(): Long = withContext(Dispatchers.IO) {
+        var freed = 0L
+        downloadDir.listFiles()?.forEach { entry ->
+            if (records.values.none { !it.released && it.name == entry.name }) {
+                freed += entry.walkTopDown().sumOf { if (it.isFile) it.length() else 0L }
+                runCatching { entry.deleteRecursively() }
+            }
+        }
+        freed
     }
 
     /** Copies [source] to `Download/<relativePath>`, returning a uri that identifies the copy. */
@@ -621,6 +632,7 @@ class TorrentEngine private constructor(context: Context) {
         } catch (t: Throwable) {
             Log.w(TAG, "Failed to restore torrents", t)
         }
+        scope.launch { clearUnusedData() }
         if (records.isNotEmpty()) {
             ensurePolling()
             if (records.values.any { !it.paused && (!it.finished || it.seedChoice == SeedChoice.SEED) }) {

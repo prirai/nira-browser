@@ -7,8 +7,8 @@
 
     <PreferenceCategory android:title="@string/settings_about">
 
-        <com.prirai.android.nira.settings.InfoPreference
-            app:infoText="@string/url_project"
+        <Preference
+            android:summary="@string/url_project"
             app:icon="@drawable/ic_baseline_info"
             android:title="@string/more"
         >
@@ -18,12 +18,12 @@
             >
                 <extra android:name="SOURCE" android:value="SELF" />
             </intent>
-        </com.prirai.android.nira.settings.InfoPreference>
+        </Preference>
 
-        <com.prirai.android.nira.settings.InfoPreference
+        <Preference
             android:key="@string/key_revisit_onboarding"
             android:title="@string/revisit_onboarding"
-            app:infoText="@string/revisit_onboarding_summary"
+            android:summary="@string/revisit_onboarding_summary"
             app:icon="@drawable/ic_baseline_info"
         />
 
@@ -46,8 +46,8 @@
 
     <PreferenceCategory android:title="@string/licenses">
 
-        <com.prirai.android.nira.settings.InfoPreference
-            app:infoText="@string/mpl_license"
+        <Preference
+            android:summary="@string/mpl_license"
             android:title="@string/app_name"
         >
             <intent
@@ -56,10 +56,10 @@
             >
                 <extra android:name="SOURCE" android:value="SELF" />
             </intent>
-        </com.prirai.android.nira.settings.InfoPreference>
+        </Preference>
 
-        <com.prirai.android.nira.settings.InfoPreference
-            app:infoText="@string/apache"
+        <Preference
+            android:summary="@string/apache"
             android:title="@string/android_open_source_project"
         >
             <intent
@@ -68,10 +68,10 @@
             >
                 <extra android:name="SOURCE" android:value="SELF" />
             </intent>
-        </com.prirai.android.nira.settings.InfoPreference>
+        </Preference>
 
-        <com.prirai.android.nira.settings.InfoPreference
-            app:infoText="@string/mpl_license"
+        <Preference
+            android:summary="@string/mpl_license"
             android:title="@string/mozac"
         >
             <intent
@@ -80,10 +80,10 @@
             >
                 <extra android:name="SOURCE" android:value="SELF" />
             </intent>
-        </com.prirai.android.nira.settings.InfoPreference>
+        </Preference>
 
-        <com.prirai.android.nira.settings.InfoPreference
-            app:infoText="@string/mpl_license"
+        <Preference
+            android:summary="@string/mpl_license"
             android:title="@string/geckoview"
         >
             <intent
@@ -92,7 +92,7 @@
             >
                 <extra android:name="SOURCE" android:value="SELF" />
             </intent>
-        </com.prirai.android.nira.settings.InfoPreference>
+        </Preference>
 
     </PreferenceCategory>
 

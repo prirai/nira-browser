@@ -248,20 +248,19 @@ class SitePermissionsBottomSheet : BottomSheetDialogFragment() {
             statusRow(PermissionKind.CROSS_ORIGIN_STORAGE, stored.crossOriginStorageAccess, R.string.permission_cross_origin_storage, iconsR.drawable.mozac_ic_cookies_24)
             statusRow(PermissionKind.LOCAL_DEVICE, stored.localDeviceAccess, R.string.permission_local_device_access, iconsR.drawable.mozac_ic_device_mobile_24)
             statusRow(PermissionKind.LOCAL_NETWORK, stored.localNetworkAccess, R.string.permission_local_network_access, iconsR.drawable.mozac_ic_local_network_24)
-
-            // Autoplay rows - these are two-state so always meaningful once
-            // the origin has any stored permissions row.
-            fun autoplayRow(
-                kind: PermissionKind,
-                value: AutoplayStatus,
-                @StringRes titleRes: Int,
-                @DrawableRes iconRes: Int,
-            ) {
-                rows += SitePermissionRowUi(kind, titleRes, iconRes, value == AutoplayStatus.ALLOWED)
-            }
-            autoplayRow(PermissionKind.AUTOPLAY_AUDIBLE, stored.autoplayAudible, R.string.permission_autoplay_audible, iconsR.drawable.mozac_ic_autoplay_24)
-            autoplayRow(PermissionKind.AUTOPLAY_INAUDIBLE, stored.autoplayInaudible, R.string.permission_autoplay_inaudible, iconsR.drawable.mozac_ic_autoplay_24)
         }
+
+        // Autoplay is allowed by default (see user.js), so a site without a stored row shows as allowed.
+        fun autoplayRow(
+            kind: PermissionKind,
+            value: AutoplayStatus?,
+            @StringRes titleRes: Int,
+            @DrawableRes iconRes: Int,
+        ) {
+            rows += SitePermissionRowUi(kind, titleRes, iconRes, value != AutoplayStatus.BLOCKED)
+        }
+        autoplayRow(PermissionKind.AUTOPLAY_AUDIBLE, stored?.autoplayAudible, R.string.permission_autoplay_audible, iconsR.drawable.mozac_ic_autoplay_24)
+        autoplayRow(PermissionKind.AUTOPLAY_INAUDIBLE, stored?.autoplayInaudible, R.string.permission_autoplay_inaudible, iconsR.drawable.mozac_ic_autoplay_24)
 
         rowsState.value = rows
         showEmptyHintState.value = stored == null
@@ -323,6 +322,8 @@ class SitePermissionsBottomSheet : BottomSheetDialogFragment() {
     private fun freshRow(): SitePermissions = SitePermissions(
         origin = originState.value ?: "",
         savedAt = System.currentTimeMillis(),
+        autoplayAudible = AutoplayStatus.ALLOWED,
+        autoplayInaudible = AutoplayStatus.ALLOWED,
     )
 
     /**

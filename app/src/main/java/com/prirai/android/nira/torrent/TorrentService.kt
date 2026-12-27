@@ -63,8 +63,6 @@ object TorrentNotifications {
     const val PROGRESS_CHANNEL = "nira_torrent_progress"
     const val PROMPT_CHANNEL = "nira_torrent_prompt"
     const val PROGRESS_ID = 7201
-    const val ACTION_SEED = "com.prirai.android.nira.torrent.SEED"
-    const val ACTION_NO_SEED = "com.prirai.android.nira.torrent.NO_SEED"
     const val ACTION_PAUSE = "com.prirai.android.nira.torrent.PAUSE"
     const val ACTION_RESUME = "com.prirai.android.nira.torrent.RESUME"
     const val ACTION_SHUTDOWN = "com.prirai.android.nira.torrent.SHUTDOWN"
@@ -101,21 +99,6 @@ object TorrentNotifications {
         Intent(context, BrowserActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-
-    fun postSeedPrompt(context: Context, hash: String, name: String) {
-        ensureChannels(context)
-        val notification = NotificationCompat.Builder(context, PROMPT_CHANNEL)
-            .setSmallIcon(R.drawable.ic_baseline_download_24)
-            .setContentTitle(context.getString(R.string.torrent_complete_title, name))
-            .setContentText(context.getString(R.string.torrent_seed_question))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.torrent_seed_question)))
-            .setContentIntent(openApp(context))
-            .setAutoCancel(true)
-            .addAction(0, context.getString(R.string.torrent_seed), action(context, ACTION_SEED, hash))
-            .addAction(0, context.getString(R.string.torrent_dont_seed), action(context, ACTION_NO_SEED, hash))
-            .build()
-        notify(context, promptId(hash), notification)
-    }
 
     fun cancelPrompt(context: Context, hash: String) {
         NotificationManagerCompat.from(context).cancel(promptId(hash))
@@ -161,7 +144,7 @@ object TorrentNotifications {
     }
 }
 
-/** Handles the Seed / Don't seed / Pause / Resume buttons on torrent notifications. */
+/** Handles the Pause / Resume buttons on torrent notifications. */
 class TorrentActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val hash = intent.getStringExtra(TorrentNotifications.EXTRA_HASH) ?: return
@@ -171,8 +154,6 @@ class TorrentActionReceiver : BroadcastReceiver() {
             return
         }
         when (intent.action) {
-            TorrentNotifications.ACTION_SEED -> engine.startSeeding(hash)
-            TorrentNotifications.ACTION_NO_SEED -> engine.stopSeeding(hash)
             TorrentNotifications.ACTION_PAUSE -> engine.pause(hash)
             TorrentNotifications.ACTION_RESUME -> engine.resume(hash)
         }

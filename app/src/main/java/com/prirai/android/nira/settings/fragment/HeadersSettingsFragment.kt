@@ -4,13 +4,28 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.content.ContextCompat
 import com.prirai.android.nira.R
+import androidx.lifecycle.lifecycleScope
 import com.prirai.android.nira.addons.AddonsActivity
+import kotlinx.coroutines.launch
 
 class SettingsFragment : BaseSettingsFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, s: String?) {
         addPreferencesFromResource(R.xml.preferences_headers)
 
         tintCategoryIcons()
+
+        // Credentials (passwords, cards, addresses) appear once a Firefox account is signed in.
+        findPreference<androidx.preference.Preference>("credentials_header")?.let { pref ->
+            val sync = com.prirai.android.nira.browser.sync.FxaSyncManager.getInstance(requireContext())
+            pref.isVisible = sync.isSignedIn.value
+            pref.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), com.prirai.android.nira.browser.passwords.CredentialsActivity::class.java))
+                true
+            }
+            viewLifecycleOwnerLiveData.observe(this) { owner ->
+                owner?.lifecycleScope?.launch { sync.isSignedIn.collect { pref.isVisible = it } }
+            }
+        }
 
         // Wire Add-on settings to open AddonsActivity
         findPreference<androidx.preference.Preference>("addons_settings")?.setOnPreferenceClickListener {

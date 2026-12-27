@@ -60,6 +60,27 @@
             app:singleLineTitle="false"
             app:defaultValue="true"/>
 
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="@string/key_sync_passwords"
+            app:title="@string/passwords_section"
+            app:icon="@drawable/mozac_ic_lock_24"
+            app:singleLineTitle="false"
+            app:defaultValue="true"/>
+
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="@string/key_sync_credit_cards"
+            app:title="@string/credit_cards_title"
+            app:icon="@drawable/mozac_ic_lock_24"
+            app:singleLineTitle="false"
+            app:defaultValue="true"/>
+
+        <com.prirai.android.nira.settings.MaterialSwitchPreference
+            app:key="@string/key_sync_addresses"
+            app:title="@string/addresses_title"
+            app:icon="@drawable/mozac_ic_lock_24"
+            app:singleLineTitle="false"
+            app:defaultValue="true"/>
+
     </PreferenceCategory>
 
 </PreferenceScreen>

@@ -121,6 +121,27 @@ class SyncSettingsFragment : BaseSettingsFragment() {
             prefs.syncTabsEnabled = enabled
             applyEngineChange(SyncEngine.Tabs, enabled)
         }
+        switchPreference(
+            preference = getString(R.string.key_sync_passwords),
+            isChecked = prefs.syncPasswordsEnabled,
+        ) { enabled ->
+            prefs.syncPasswordsEnabled = enabled
+            applyEngineChange(SyncEngine.Passwords, enabled)
+        }
+        switchPreference(
+            preference = getString(R.string.key_sync_credit_cards),
+            isChecked = prefs.syncCreditCardsEnabled,
+        ) { enabled ->
+            prefs.syncCreditCardsEnabled = enabled
+            applyEngineChange(SyncEngine.CreditCards, enabled)
+        }
+        switchPreference(
+            preference = getString(R.string.key_sync_addresses),
+            isChecked = prefs.syncAddressesEnabled,
+        ) { enabled ->
+            prefs.syncAddressesEnabled = enabled
+            applyEngineChange(SyncEngine.Addresses, enabled)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -338,6 +359,9 @@ class SyncSettingsFragment : BaseSettingsFragment() {
         findPreference<MaterialSwitchPreference>(getString(R.string.key_sync_history))?.isEnabled = enginesEnabled
         findPreference<MaterialSwitchPreference>(getString(R.string.key_sync_bookmarks))?.isEnabled = enginesEnabled
         findPreference<MaterialSwitchPreference>(getString(R.string.key_sync_tabs))?.isEnabled = enginesEnabled
+        findPreference<MaterialSwitchPreference>(getString(R.string.key_sync_passwords))?.isEnabled = enginesEnabled
+        findPreference<MaterialSwitchPreference>(getString(R.string.key_sync_credit_cards))?.isEnabled = enginesEnabled
+        findPreference<MaterialSwitchPreference>(getString(R.string.key_sync_addresses))?.isEnabled = enginesEnabled
     }
 
     private fun accountStatusSummary(lastSync: Long?): String {

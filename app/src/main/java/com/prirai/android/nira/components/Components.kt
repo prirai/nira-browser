@@ -304,6 +304,41 @@ open class Components(private val applicationContext: Context) {
     private val lazyBookmarksStorage = lazy { PlacesBookmarksStorage(applicationContext) }
     val bookmarksStorage by lazy { lazyBookmarksStorage.value }
 
+    /** Firefox password manager: encrypted logins store that also syncs through Firefox Sync. */
+    val passwordsStorage by lazy {
+        mozilla.components.service.sync.logins.SyncableLoginsStorage(
+            applicationContext,
+            lazy {
+                mozilla.components.lib.dataprotect.SecureAbove22Preferences(
+                    applicationContext,
+                    "nira_logins",
+                    forceInsecure = false,
+                    noOpCrashReporter,
+                )
+            },
+        ).also {
+            mozilla.components.service.sync.logins.GlobalLoginsDependencyProvider.initialize(lazyOf(it))
+        }
+    }
+
+    /** Credit cards and addresses; encrypted at rest and synced through Firefox Sync. */
+    private val lazyAutofillStorage = lazy {
+        mozilla.components.service.sync.autofill.AutofillCreditCardsAddressesStorage(
+            applicationContext,
+            lazy {
+                mozilla.components.lib.dataprotect.SecureAbove22Preferences(
+                    applicationContext,
+                    "nira_autofill",
+                    forceInsecure = false,
+                    noOpCrashReporter,
+                )
+            },
+        ).also {
+            mozilla.components.service.sync.autofill.GlobalAutofillDependencyProvider.initialize(lazyOf(it))
+        }
+    }
+    val autofillStorage by lazy { lazyAutofillStorage.value }
+
     val remoteTabsStorage by lazy {
         RemoteTabsStorage(applicationContext, noOpCrashReporter)
     }
@@ -730,7 +765,46 @@ open class Components(private val applicationContext: Context) {
             runtimeSettings.contentBlocking.setSafeBrowsingPhishingTable()
         }
 
-        GeckoRuntime.create(applicationContext, runtimeSettings)
+        GeckoRuntime.create(applicationContext, runtimeSettings).also { gecko ->
+            gecko.autocompleteStorageDelegate =
+                mozilla.components.browser.engine.gecko.autofill.GeckoAutocompleteStorageDelegate(
+                    com.prirai.android.nira.browser.passwords.GatedCardsAddressesDelegate(
+                        applicationContext,
+                        mozilla.components.service.sync.autofill.GeckoCreditCardsAddressesStorageDelegate(
+                            lazyAutofillStorage,
+                            creditCardValidationDelegate,
+                            { (UserPreferences(applicationContext).passwordManager == "firefox") },
+                            { (UserPreferences(applicationContext).passwordManager == "firefox") },
+                        ),
+                    ),
+                    loginStorageDelegate,
+                    applicationScope,
+                )
+        }
+    }
+
+    private val loginStorageDelegate by lazy {
+        com.prirai.android.nira.browser.passwords.GatedLoginStorageDelegate(
+            applicationContext,
+            mozilla.components.service.sync.logins.GeckoLoginStorageDelegate(
+                lazyOf(passwordsStorage),
+                applicationScope,
+                { UserPreferences(applicationContext).passwordManager == "firefox" },
+            ),
+            applicationScope,
+        )
+    }
+
+    val creditCardValidationDelegate by lazy {
+        mozilla.components.service.sync.autofill.DefaultCreditCardValidationDelegate(lazyAutofillStorage)
+    }
+
+    val loginValidationDelegate by lazy {
+        mozilla.components.service.sync.logins.DefaultLoginValidationDelegate(
+            lazyOf(passwordsStorage),
+            applicationScope,
+            noOpCrashReporter,
+        )
     }
 
     private val trackingPolicy by lazy{
@@ -827,6 +901,15 @@ open class Components(private val applicationContext: Context) {
         )
         GlobalSyncableStoreProvider.configureStore(
             SyncEngine.Tabs to (lazy { remoteTabsStorage } as Lazy<mozilla.components.concept.sync.SyncableStore>)
+        )
+        GlobalSyncableStoreProvider.configureStore(
+            SyncEngine.Passwords to (lazy { passwordsStorage } as Lazy<mozilla.components.concept.sync.SyncableStore>)
+        )
+        GlobalSyncableStoreProvider.configureStore(
+            SyncEngine.CreditCards to (lazyAutofillStorage as Lazy<mozilla.components.concept.sync.SyncableStore>)
+        )
+        GlobalSyncableStoreProvider.configureStore(
+            SyncEngine.Addresses to (lazyAutofillStorage as Lazy<mozilla.components.concept.sync.SyncableStore>)
         )
         GlobalSyncableStoreProvider.configureStore(
             SyncEngine.Bookmarks to (lazyBookmarksStorage as Lazy<mozilla.components.concept.sync.SyncableStore>)

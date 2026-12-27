@@ -58,14 +58,19 @@ class ImportExportSettingsFragment : BaseSettingsFragment() {
         clickablePreference("import_webapps") { pickFile(IMPORT_WEBAPPS) }
         clickablePreference("import_backup") { pickFile(IMPORT_BACKUP) }
 
-        clickablePreference("export_bookmarks") { createFile(EXPORT_BOOKMARKS, "text/html", "nira-bookmarks.html") }
-        clickablePreference("export_settings") { createFile(EXPORT_SETTINGS, "application/json", "nira-settings.json") }
+        clickablePreference("export_bookmarks") { createFile(EXPORT_BOOKMARKS, "text/html", stamped("nira-bookmarks", "html")) }
+        clickablePreference("export_settings") { createFile(EXPORT_SETTINGS, "application/json", stamped("nira-settings", "json")) }
         clickablePreference("export_profile") { chooseProfileToExport() }
-        clickablePreference("export_webapps") { createFile(EXPORT_WEBAPPS, "application/json", "nira-webapps.json") }
-        clickablePreference("export_backup") { createFile(EXPORT_BACKUP, "application/zip", "nira-backup.zip") }
+        clickablePreference("export_webapps") { createFile(EXPORT_WEBAPPS, "application/json", stamped("nira-webapps", "json")) }
+        clickablePreference("export_backup") { createFile(EXPORT_BACKUP, "application/zip", stamped("nira-backup", "zip")) }
 
-        clickablePreference("reset_data") { showResetDialog() }
+        clickablePreference("reset_data") {
+            startActivity(Intent(requireContext(), com.prirai.android.nira.storage.StorageManagerActivity::class.java))
+        }
     }
+
+    private fun stamped(base: String, ext: String): String =
+        "$base-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())}.$ext"
 
     private fun pickFile(code: Int) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -109,7 +114,7 @@ class ImportExportSettingsFragment : BaseSettingsFragment() {
                                         onDismiss()
                                         pendingProfile = profile
                                         val safe = profile.name.replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
-                                        createFile(EXPORT_PROFILE, "application/zip", "nira-profile-$safe.zip")
+                                        createFile(EXPORT_PROFILE, "application/zip", stamped("nira-profile-$safe", "zip"))
                                     }
                                     .padding(vertical = 14.dp),
                             )
@@ -121,80 +126,6 @@ class ImportExportSettingsFragment : BaseSettingsFragment() {
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                 },
             )
-        }
-    }
-
-    private fun showResetDialog() {
-        val labels = listOf(
-            ResetItem.HISTORY to R.string.ie_reset_history,
-            ResetItem.BOOKMARKS to R.string.ie_reset_bookmarks,
-            ResetItem.SETTINGS to R.string.ie_reset_settings,
-            ResetItem.COOKIES to R.string.ie_reset_cookies,
-            ResetItem.CACHE to R.string.ie_reset_cache,
-            ResetItem.PERMISSIONS to R.string.ie_reset_permissions,
-            ResetItem.WEB_APPS to R.string.ie_reset_webapps,
-            ResetItem.PROFILES to R.string.ie_reset_profiles,
-        )
-        showNiraDialog { onDismiss ->
-            val selected = remember { mutableStateListOf<ResetItem>() }
-            NiraAlertDialog(
-                onDismissRequest = onDismiss,
-                title = {
-                    Text(
-                        text = stringResource(R.string.ie_reset_title),
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                    )
-                },
-                text = {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        Text(
-                            text = stringResource(R.string.ie_reset_message),
-                            style = MaterialTheme.typography.bodyMediumEmphasized,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                        labels.forEach { (item, label) ->
-                            val toggle = { if (item in selected) selected.remove(item) else selected.add(item) }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { toggle() }
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Checkbox(checked = item in selected, onCheckedChange = { toggle() })
-                                Text(
-                                    text = stringResource(label),
-                                    style = MaterialTheme.typography.bodyLargeEmphasized,
-                                    modifier = Modifier.padding(start = 4.dp),
-                                )
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = selected.isNotEmpty(),
-                        onClick = {
-                            onDismiss()
-                            reset(selected.toSet())
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(R.string.ie_reset_confirm)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                },
-            )
-        }
-    }
-
-    private fun reset(items: Set<ResetItem>) {
-        val context = requireContext().applicationContext
-        val activity = requireActivity()
-        run(context) {
-            val recreate = ResetManager.reset(context, items)
-            toast(context, context.getString(R.string.ie_done))
-            if (recreate) activity.recreate()
         }
     }
 

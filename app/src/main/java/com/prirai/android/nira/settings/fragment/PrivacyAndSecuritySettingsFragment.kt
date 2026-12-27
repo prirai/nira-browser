@@ -2,6 +2,7 @@
 
 package com.prirai.android.nira.settings.fragment
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -54,27 +55,29 @@ class PrivacyAndSecuritySettingsFragment : BaseSettingsFragment() {
             preference = resources.getString(R.string.key_clear_tabs),
             onClick = { clearTabs() }
         )
-        clickablePreference(
-            preference = resources.getString(R.string.key_clear_history),
-            onClick = { clearHistory() }
-        )
-        clickablePreference(
-            preference = resources.getString(R.string.key_clear_cookies),
-            onClick = { clearCookies() }
-        )
-        clickablePreference(
-            preference = resources.getString(R.string.key_clear_cache),
-            onClick = { clearCache() }
-        )
-        clickablePreference(
-            preference = resources.getString(R.string.key_clear_permissions),
-            onClick = { clearPermissions() }
-        )
+        clickablePreference(preference = "open_storage_manager") {
+            startActivity(Intent(requireContext(), com.prirai.android.nira.storage.StorageManagerActivity::class.java))
+        }
 
+        setupPasswords()
         setupETP()
         setupConnectionPrivacy()
         setupSleepingTabs()
         setupProtectionToggles()
+    }
+
+    private fun setupPasswords() {
+        val ctx = requireContext()
+        clickablePreference(preference = getString(R.string.key_manage_passwords)) {
+            startActivity(android.content.Intent(ctx, com.prirai.android.nira.browser.passwords.CredentialsActivity::class.java))
+        }
+        // Without a screen lock the gate can't work, so say so when the user turns it on.
+        findPreference<Preference>(getString(R.string.key_password_lock))?.setOnPreferenceChangeListener { _, value ->
+            if (value == true && !com.prirai.android.nira.browser.passwords.DeviceLock.isAvailable(requireActivity())) {
+                Toast.makeText(ctx, R.string.password_lock_unavailable, Toast.LENGTH_LONG).show()
+            }
+            true
+        }
     }
 
     /**
@@ -415,57 +418,6 @@ class PrivacyAndSecuritySettingsFragment : BaseSettingsFragment() {
             )
         }
     }
-
-    private fun clearHistory() {
-        val timeArray: Array<Long> = arrayOf(
-            System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1),
-            System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1),
-            System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2),
-            System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7),
-            System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30),
-            System.currentTimeMillis() - TimeUnit.DAYS.toMillis(365),
-            0
-        )
-
-        showNiraDialog { onDismiss ->
-            ClearHistoryDialog(
-                labels = resources.getStringArray(R.array.history_delete_times),
-                times = timeArray,
-                onClear = { since ->
-                    lifecycleScope.launch {
-                        requireContext().components.historyStorage.deleteVisitsSince(since)
-                    }
-                    Toast.makeText(context, R.string.history_cleared, Toast.LENGTH_LONG).show()
-                },
-                onDismiss = onDismiss,
-            )
-        }
-    }
-
-    private fun clearCookies(){
-         requireContext().components.engine.clearData(
-                Engine.BrowsingData.select(
-                    Engine.BrowsingData.COOKIES,
-                    Engine.BrowsingData.AUTH_SESSIONS
-                )
-            )
-        Toast.makeText(context, R.string.cookies_cleared, Toast.LENGTH_LONG).show()
-    }
-
-    private fun clearCache(){
-        requireContext().components.engine.clearData(
-            Engine.BrowsingData.select(Engine.BrowsingData.ALL_CACHES)
-        )
-        Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_LONG).show()
-    }
-
-    private fun clearPermissions(){
-        requireContext().components.engine.clearData(
-            Engine.BrowsingData.select(Engine.BrowsingData.PERMISSIONS)
-        )
-        lifecycleScope.launch { components.permissionStorage.removeAll() }
-        Toast.makeText(context, R.string.permissions_cleared, Toast.LENGTH_LONG).show()
-    }
 }
 
 @Composable
@@ -565,63 +517,6 @@ private fun CustomDohProviderDialog(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(R.string.mozac_feature_prompts_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
-}
-
-@Composable
-private fun ClearHistoryDialog(
-    labels: Array<String>,
-    times: Array<Long>,
-    onClear: (Long) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var selected by remember { mutableIntStateOf(0) }
-    NiraAlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.clear_history),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-            )
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = stringResource(R.string.select_time_range),
-                    style = MaterialTheme.typography.bodyMediumEmphasized,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-                labels.forEachIndexed { index, label ->
-                    ChoiceRow(
-                        label = label,
-                        selected = index == selected,
-                        onClick = { selected = index },
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onDismiss()
-                    onClear(times[selected])
-                },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_baseline_history),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.clear))
             }
         },
         dismissButton = {

@@ -1,6 +1,7 @@
 package com.prirai.android.nira
 
 // import com.prirai.android.nira.browser.home.HomeFragmentDirections // Removed - using BrowserFragment for homepage
+import com.prirai.android.nira.browser.passwords.usesFirefoxPasswords
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -315,6 +316,46 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
                 tabsUseCases = components.tabsUseCases,
                 fragmentManager = parentFragmentManager,
                 fileUploadsDirCleaner = components.fileUploadsDirCleaner,
+                loginValidationDelegate = components.loginValidationDelegate,
+                isLoginAutofillEnabled = { UserPreferences(requireContext()).usesFirefoxPasswords() },
+                isSaveLoginEnabled = { UserPreferences(requireContext()).usesFirefoxPasswords() },
+                loginExceptionStorage = com.prirai.android.nira.browser.passwords.SharedPrefsLoginExceptions(requireContext()),
+                loginDelegate = object : mozilla.components.feature.prompts.login.LoginDelegate {
+                    override val loginPickerView get() = binding.loginSelectBar
+                    override val onManageLogins = {
+                        startActivity(
+                            android.content.Intent(
+                                requireContext(),
+                                com.prirai.android.nira.browser.passwords.CredentialsActivity::class.java,
+                            ),
+                        )
+                    }
+                },
+                creditCardValidationDelegate = components.creditCardValidationDelegate,
+                isCreditCardAutofillEnabled = { UserPreferences(requireContext()).usesFirefoxPasswords() },
+                isAddressAutofillEnabled = { UserPreferences(requireContext()).usesFirefoxPasswords() },
+                creditCardDelegate = object : mozilla.components.feature.prompts.creditcard.CreditCardDelegate {
+                    override val creditCardPickerView get() = binding.creditCardSelectBar
+                    override val onManageCreditCards = {
+                        startActivity(
+                            android.content.Intent(
+                                requireContext(),
+                                com.prirai.android.nira.browser.passwords.CredentialsActivity::class.java,
+                            ).putExtra("tab", 1),
+                        )
+                    }
+                },
+                addressDelegate = object : mozilla.components.feature.prompts.address.AddressDelegate {
+                    override val addressPickerView get() = binding.addressSelectBar
+                    override val onManageAddresses = {
+                        startActivity(
+                            android.content.Intent(
+                                requireContext(),
+                                com.prirai.android.nira.browser.passwords.CredentialsActivity::class.java,
+                            ).putExtra("tab", 2),
+                        )
+                    }
+                },
                 onNeedToRequestPermissions = { permissions ->
                     requestInPlacePermissions(REQUEST_KEY_PROMPT_PERMISSIONS, permissions) { result ->
                         promptsFeature.get()?.onPermissionsResult(

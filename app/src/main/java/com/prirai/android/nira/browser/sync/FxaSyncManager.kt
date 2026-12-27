@@ -1,5 +1,6 @@
 package com.prirai.android.nira.browser.sync
 
+import com.prirai.android.nira.ext.components
 import android.content.Context
 import android.os.Build
 import androidx.lifecycle.Lifecycle
@@ -112,11 +113,14 @@ class FxaSyncManager private constructor(private val context: Context) {
             deviceConfig = DeviceConfig(
                 name = "Nira Browser on ${Build.MODEL}",
                 type = DeviceType.MOBILE,
-                capabilities = setOf(DeviceCapability.SEND_TAB),
+                capabilities = setOf(DeviceCapability.SEND_TAB, DeviceCapability.CLOSE_TABS),
                 secureStateAtRest = true,
             ),
             syncConfig = SyncConfig(
-                supportedEngines = setOf(SyncEngine.History, SyncEngine.Tabs, SyncEngine.Bookmarks),
+                supportedEngines = setOf(
+                    SyncEngine.History, SyncEngine.Tabs, SyncEngine.Bookmarks, SyncEngine.Passwords,
+                    SyncEngine.CreditCards, SyncEngine.Addresses,
+                ),
                 periodicSyncConfig = PeriodicSyncConfig()
             ),
             applicationScopes = setOf("https://identity.mozilla.com/apps/oldsync")
@@ -202,6 +206,14 @@ class FxaSyncManager private constructor(private val context: Context) {
     private fun b64(bytes: ByteArray) =
         android.util.Base64.encodeToString(bytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
 
+    /** Another device asked us to close these tabs (Firefox "Close Tab"). Private tabs are left alone. */
+    private fun closeTabsRemotely(urls: Set<String>) {
+        val components = context.components
+        components.store.state.tabs
+            .filter { !it.content.private && it.content.url in urls }
+            .forEach { components.tabsUseCases.removeTab(it.id) }
+    }
+
     private val accountEventsObserver = object : AccountEventsObserver {
         override fun onEvents(events: List<AccountEvent>) {
             events.forEach {
@@ -212,7 +224,10 @@ class FxaSyncManager private constructor(private val context: Context) {
                                 val cmd = it.command as DeviceCommandIncoming.TabReceived
                                 scope.launch { _incomingTabs.emit(cmd) }
                             }
-                            is DeviceCommandIncoming.TabsClosed -> { /* ignore */ }
+                            is DeviceCommandIncoming.TabsClosed -> {
+                                val urls = (it.command as DeviceCommandIncoming.TabsClosed).urls.toSet()
+                                scope.launch(kotlinx.coroutines.Dispatchers.Main) { closeTabsRemotely(urls) }
+                            }
                         }
                     }
                     else -> { /* ignore other event types */ }

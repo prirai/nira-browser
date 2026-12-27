@@ -72,33 +72,11 @@
 
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Tabs &amp; Layout">
-
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
-            app:key="@string/key_swap_drawers"
-            app:title="@string/swap_bookmarks_and_tabs"
-            app:singleLineTitle="false"
-            app:defaultValue="true" />
-
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
-            app:key="@string/key_stack_from_bottom"
-            app:title="@string/stack_items_reverse"
-            app:singleLineTitle="false"
-            app:defaultValue="true" />
-
-    </PreferenceCategory>
-
     <PreferenceCategory android:title="Homepage">
         
         <com.prirai.android.nira.settings.MaterialSwitchPreference
             app:key="@string/key_shortcuts_visible"
             app:title="@string/show_shortcuts"
-            app:singleLineTitle="false"
-            app:defaultValue="true" />
-
-        <com.prirai.android.nira.settings.MaterialSwitchPreference
-            app:key="@string/key_load_shortcut_icons"
-            app:title="@string/load_shortcut_icons"
             app:singleLineTitle="false"
             app:defaultValue="true" />
 
@@ -133,12 +111,6 @@
             app:showSeekBarValue="true"
             app:singleLineTitle="false"
             app:defaultValue="100" />
-
-        <com.prirai.android.nira.settings.InfoPreference
-            app:key="interface_font_scale"
-            app:title="@string/interface_font_scale"
-            app:infoText="@string/interface_font_scale_desc"
-            app:singleLineTitle="false" />
 
     </PreferenceCategory>
 

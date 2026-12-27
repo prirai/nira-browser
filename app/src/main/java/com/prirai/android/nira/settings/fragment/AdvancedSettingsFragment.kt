@@ -116,14 +116,6 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             ).show()
         }
 
-        // SECURITY: Third-party certificate trust disabled for security
-        switchPreference(
-            preference = requireContext().resources.getString(R.string.key_trust_third_party_certs),
-            isChecked = false,
-            isEnabled = false
-        ) {
-            // Disabled for security reasons
-        }
 
         switchPreference(
             preference = getString(R.string.key_push_service),

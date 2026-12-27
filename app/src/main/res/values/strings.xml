@@ -61,11 +61,6 @@
         name="key_show_tab_group_bar"
         translatable="false"
     >show_tab_group_bar</string>
-    <string name="key_swap_drawers" translatable="false">swap_drawers</string>
-  <string
-        name="key_stack_from_bottom"
-        translatable="false"
-    >stack_from_bottom</string>
   <string name="key_sideload_xpi" translatable="false">sideload_xpi</string>
   <string name="key_swipe_refresh" translatable="false">swipe_refresh</string>
   <string
@@ -134,17 +129,9 @@
         translatable="false"
     >tracking_protection</string>
   <string
-        name="key_trust_third_party_certs"
-        translatable="false"
-    >trust_third_party_certs</string>
-  <string
         name="key_homepage_background_image"
         translatable="false"
     >homepage_background_image</string>
-  <string
-        name="key_load_shortcut_icons"
-        translatable="false"
-    >load_shortcut_icons</string>
   <string
         name="key_clear_bookmarks"
         translatable="false"
@@ -272,6 +259,37 @@
 <string name="last_synced">Last synced: %1$s</string>
 <string name="never_synced">Never synced</string>
 <string name="sync_status_active">Active</string>
+<plurals name="delete_downloads_title">
+    <item quantity="one">Remove %d download?</item>
+    <item quantity="other">Remove %d downloads?</item>
+</plurals>
+<string name="delete_downloads_files">Also delete the files from this device</string>
+<string name="storage_entry_summary">Clear history, cookies, cache, permissions and more</string>
+<string name="storage_manager_title">Storage</string>
+<string name="storage_used">%s used by Nira</string>
+<string name="storage_section_clear">Clear data</string>
+<string name="storage_section_browsing">Browsing data</string>
+<string name="storage_section_downloads">Downloads</string>
+<string name="storage_section_personal">Your data</string>
+<string name="storage_bookmarks_summary">Deletes all bookmarks. This cannot be undone.</string>
+<string name="storage_webapps_summary">Uninstalls all web apps and clears imported sites.</string>
+<string name="storage_profiles_summary">Deletes custom profiles with their tabs and restores the Default profile look.</string>
+<string name="storage_settings_summary">Restores all settings and user.js prefs to defaults.</string>
+<string name="storage_section_everything">Everything</string>
+<string name="storage_clear">Clear</string>
+<string name="storage_cleared">Cleared</string>
+<string name="storage_cache">Cached files</string>
+<string name="storage_cache_summary">Temporary files that make pages load faster. Nothing you saved is lost.</string>
+<string name="storage_torrent_data">Leftover torrent data</string>
+<string name="storage_torrent_data_summary">Temporary torrent files that no active torrent uses. Finished downloads in Downloads are kept.</string>
+<string name="storage_site_data">Cookies and site data</string>
+<string name="storage_site_data_summary">Signs you out of most sites and removes data they stored on this device.</string>
+<string name="storage_history">Browsing history</string>
+<string name="storage_history_summary">Removes visited pages from history and suggestions.</string>
+<string name="storage_permissions">Site permissions</string>
+<string name="storage_permissions_summary">Forgets the camera, location and other permissions you gave sites.</string>
+<string name="storage_clear_all">Clear all of the above</string>
+<string name="storage_clear_all_summary">Clears cache, leftover torrent data, cookies, history and permissions. Bookmarks, settings, profiles and web apps are kept.</string>
 <plurals name="tab_count">
     <item quantity="one">%1$d Tab</item>
     <item quantity="other">%1$d Tabs</item>
@@ -447,7 +465,7 @@
   <string name="ie_webapps_imported">%1$d apps installed, %2$d skipped, %3$d imported sites added</string>
   <string name="ie_backup_restored">Restored %1$d profiles, %2$d tabs, %3$d bookmarks, %4$d web apps and %5$d imported sites</string>
   <string name="ie_reset_title">Reset data</string>
-  <string name="ie_reset_summary">Choose what to wipe: history, bookmarks, settings and more</string>
+  <string name="ie_reset_summary">Open Storage to clear data, bookmarks, settings and more</string>
   <string name="ie_reset_message">Select what to reset. This cannot be undone.</string>
   <string name="ie_reset_history">Browsing history</string>
   <string name="ie_reset_bookmarks">Bookmarks</string>
@@ -1232,4 +1250,71 @@
     <string name="download_prompt_download">Download</string>
     <string name="download_prompt_duplicate">You already downloaded %1$s.</string>
     <string name="webapp_find_in_page">Find in page</string>
+
+    <string name="key_sync_passwords" translatable="false">sync_passwords_enabled</string>
+    <string name="key_password_manager" translatable="false">password_manager</string>
+    <string name="key_password_lock" translatable="false">password_lock_enabled</string>
+    <string name="key_manage_passwords" translatable="false">manage_passwords</string>
+    <string name="passwords_section">Passwords</string>
+    <string name="password_manager_title">Password manager</string>
+    <string name="password_manager_firefox">Firefox (syncs with your account)</string>
+    <string name="password_manager_android">Android autofill service</string>
+    <string name="password_manager_firefox_short">Firefox</string>
+    <string name="password_manager_android_short">Android autofill</string>
+    <string name="password_lock_title">Require device lock</string>
+    <string name="password_lock_summary">Ask for your PIN, pattern, password or fingerprint before saved passwords are shown, copied or filled in</string>
+    <string name="password_lock_unavailable">Set up a screen lock on this device to use saved passwords</string>
+    <string name="manage_passwords_title">Credentials</string>
+    <string name="credentials_title">Credentials</string>
+    <string name="key_sync_credit_cards" translatable="false">sync_credit_cards_enabled</string>
+    <string name="key_sync_addresses" translatable="false">sync_addresses_enabled</string>
+    <string name="credit_cards_title">Credit cards</string>
+    <string name="addresses_title">Addresses</string>
+    <string name="cards_add">Add credit card</string>
+    <string name="cards_empty">No saved credit cards</string>
+    <string name="cards_name">Name on card</string>
+    <string name="cards_number">Card number</string>
+    <string name="cards_expiry_month">Month (MM)</string>
+    <string name="cards_expiry_year">Year (YYYY)</string>
+    <string name="cards_expires">Expires %1$02d/%2$d</string>
+    <string name="cards_copy_number">Copy card number</string>
+    <string name="cards_delete_title">Delete this card?</string>
+    <string name="addresses_add">Add address</string>
+    <string name="addresses_empty">No saved addresses</string>
+    <string name="addresses_name">Full name</string>
+    <string name="addresses_organization">Organization</string>
+    <string name="addresses_street">Street address</string>
+    <string name="addresses_city">City</string>
+    <string name="addresses_state">State / province</string>
+    <string name="addresses_postal">Postal code</string>
+    <string name="addresses_country">Country code</string>
+    <string name="addresses_phone">Phone</string>
+    <string name="addresses_email">Email</string>
+    <string name="addresses_delete_title">Delete this address?</string>
+    <string name="synced_tabs_close_remote">Close on that device</string>
+    <string name="passwords_unlock_title">Unlock passwords</string>
+    <string name="passwords_unlock_subtitle">Confirm it\'s you to use saved passwords</string>
+    <string name="passwords_title">Passwords</string>
+    <string name="passwords_count">%1$d saved</string>
+    <string name="passwords_add">Add password</string>
+    <string name="passwords_edit">Edit</string>
+    <string name="passwords_save">Save</string>
+    <string name="passwords_close">Close</string>
+    <string name="passwords_delete">Delete</string>
+    <string name="passwords_delete_title">Delete this password?</string>
+    <string name="passwords_delete_message">It will also be removed from your other devices if Passwords sync is on.</string>
+    <string name="passwords_search">Search passwords</string>
+    <string name="passwords_empty">No saved passwords yet</string>
+    <string name="passwords_no_match">No passwords match</string>
+    <string name="passwords_no_username">No username</string>
+    <string name="passwords_site">Site</string>
+    <string name="passwords_username">Username</string>
+    <string name="passwords_password">Password</string>
+    <string name="passwords_reveal">Show or hide password</string>
+    <string name="passwords_copy_username">Copy username</string>
+    <string name="passwords_copy_password">Copy password</string>
+    <plurals name="synced_tabs_count">
+        <item quantity="one">%d tab</item>
+        <item quantity="other">%d tabs</item>
+    </plurals>
 </resources>
