@@ -93,7 +93,7 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
                         NiraSearchField(
                             state = searchState,
                             placeholder = stringResource(R.string.settings_search_hint),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 0.dp),
                             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         )
                     }
