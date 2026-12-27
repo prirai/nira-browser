@@ -180,10 +180,15 @@ class TabViewModel(
             }
 
             // Get ordered tabs (this also loads the order)
-            val orderedTabs = getOrderedTabs(tabs, profileId, groupsList)
+            var orderedTabs = getOrderedTabs(tabs, profileId, groupsList)
 
             // Rebuild order to sync with latest database state (updates colors, names, etc.)
             orderManager.rebuildOrderForProfile(profileId, tabs)
+
+            // Nest opened-from-link tabs under their opener and repair broken subtrees.
+            if (com.prirai.android.nira.browser.tabs.tree.TabTreeController.getInstance(context).sync(profileId, tabs)) {
+                orderedTabs = getOrderedTabs(tabs, profileId, groupsList)
+            }
 
             // Initialize expanded groups from the saved order
             val savedOrder = orderManager.currentOrder.value
@@ -322,6 +327,16 @@ class TabViewModel(
         }
 
         return orderedTabs
+    }
+
+    /** Re-reads tab order after the tab tree rewrote it, so every observer sees the new order. */
+    fun refreshOrder() {
+        viewModelScope.launch {
+            val profileId = _currentProfileId.value ?: return@launch
+            orderManager.loadOrder(profileId)
+            orderManager.currentOrder.value?.takeIf { it.profileId == profileId }?.let { _currentOrder.value = it }
+            _tabs.value = getOrderedTabs(_tabs.value, profileId, _groups.value)
+        }
     }
 
     /**

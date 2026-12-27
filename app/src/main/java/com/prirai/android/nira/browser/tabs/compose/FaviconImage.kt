@@ -11,7 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,11 +74,7 @@ fun FaviconImage(
         contentAlignment = Alignment.Center
     ) {
         if (faviconBitmap != null) {
-            Image(
-                bitmap = faviconBitmap!!.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier.size(size)
-            )
+            ThemedFavicon(faviconBitmap!!, size)
         } else {
             // Fallback icon
             Icon(
@@ -133,11 +131,7 @@ fun FaviconImageFromUrl(
         contentAlignment = Alignment.Center
     ) {
         if (faviconBitmap != null) {
-            Image(
-                bitmap = faviconBitmap!!.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier.size(size)
-            )
+            ThemedFavicon(faviconBitmap!!, size)
         } else {
             Icon(
                 imageVector = Icons.Default.Language,
@@ -167,3 +161,49 @@ private suspend fun loadFaviconFromUrl(url: String, context: android.content.Con
 }
 
 
+
+/**
+ * Draws [bitmap], recolouring it with the content colour when it is a single dark (or light)
+ * silhouette that would vanish against the current theme (e.g. GitHub's black mark in dark mode).
+ */
+@Composable
+private fun ThemedFavicon(bitmap: Bitmap, size: Dp) {
+    val surfaceIsDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val tone by produceState(0, bitmap) { value = withContext(Dispatchers.Default) { silhouetteTone(bitmap) } }
+    val needsTint = (tone < 0 && surfaceIsDark) || (tone > 0 && !surfaceIsDark)
+    Image(
+        bitmap = remember(bitmap) { bitmap.asImageBitmap() },
+        contentDescription = null,
+        colorFilter = if (needsTint) ColorFilter.tint(MaterialTheme.colorScheme.onSurface) else null,
+        modifier = Modifier.size(size)
+    )
+}
+
+private val toneCache = java.util.WeakHashMap<Bitmap, Int>()
+
+/** -1 when every visible pixel is near black, 1 when near white, 0 otherwise. */
+private fun silhouetteTone(bitmap: Bitmap): Int {
+    synchronized(toneCache) { toneCache[bitmap]?.let { return it } }
+    val w = bitmap.width.coerceAtMost(32)
+    val h = bitmap.height.coerceAtMost(32)
+    val small = if (w == bitmap.width && h == bitmap.height) bitmap else Bitmap.createScaledBitmap(bitmap, w, h, true)
+    val px = IntArray(w * h)
+    small.getPixels(px, 0, w, 0, 0, w, h)
+    var visible = 0
+    var dark = 0
+    var light = 0
+    for (c in px) {
+        if ((c ushr 24) < 96) continue
+        visible++
+        val lum = (0.299f * ((c shr 16) and 255) + 0.587f * ((c shr 8) and 255) + 0.114f * (c and 255)) / 255f
+        if (lum < 0.2f) dark++ else if (lum > 0.85f) light++
+    }
+    val tone = when {
+        visible < 8 -> 0
+        dark >= visible * 0.95 -> -1
+        light >= visible * 0.95 -> 1
+        else -> 0
+    }
+    synchronized(toneCache) { toneCache[bitmap] = tone }
+    return tone
+}

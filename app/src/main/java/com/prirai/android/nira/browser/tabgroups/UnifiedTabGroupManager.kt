@@ -526,6 +526,63 @@ class UnifiedTabGroupManager private constructor(private val context: Context) {
         true
     }
 
+    /** Color the next created group would get. */
+    fun suggestColor(): Int = nextAvailableColor(groupsCache.values.toList())
+
+    /** A folder created by the tab tree together with the tabs it holds. */
+    data class NewGroup(val id: String, val name: String, val color: Int, val contextId: String?)
+
+    /**
+     * Applies a whole tab-tree layout atomically: exact membership (and inner order) for every group in
+     * [memberships], creation of [created] groups, and deletion of groups left empty. A single event is
+     * emitted at the end, and only when something changed, so listeners never see a half-applied move.
+     */
+    suspend fun applyLayout(
+        memberships: Map<String, List<String>>,
+        created: List<NewGroup> = emptyList(),
+    ): Boolean = membershipMutex.withLock {
+        withContext(Dispatchers.IO) {
+            var changed = false
+            val now = System.currentTimeMillis()
+            created.forEach { new ->
+                if (groupsCache.containsKey(new.id)) return@forEach
+                dao.insertGroup(
+                    TabGroup(
+                        id = new.id,
+                        name = new.name,
+                        color = colorToString(new.color),
+                        createdAt = now,
+                        isActive = true,
+                        contextId = new.contextId,
+                    )
+                )
+                groupsCache[new.id] = TabGroupData(new.id, new.name, new.color, emptyList(), now, contextId = new.contextId)
+                changed = true
+            }
+            memberships.forEach { (groupId, tabIds) ->
+                val group = groupsCache[groupId] ?: return@forEach
+                if (tabIds.isEmpty()) {
+                    deleteGroupLocked(groupId, notifyChange = false)
+                    changed = true
+                } else if (group.tabIds != tabIds) {
+                    dao.removeAllTabsFromGroup(groupId)
+                    tabIds.forEachIndexed { index, tabId ->
+                        dao.insertTabGroupMember(TabGroupMember(tabId = tabId, groupId = groupId, position = index))
+                    }
+                    groupsCache[groupId] = group.copy(tabIds = tabIds)
+                    changed = true
+                }
+            }
+            if (changed) {
+                tabToGroupMap.clear()
+                groupsCache.values.forEach { g -> g.tabIds.forEach { tabToGroupMap[it] = g.id } }
+                emitStateUpdate()
+                _groupEvents.emit(GroupEvent.GroupUpdated(memberships.keys.firstOrNull() ?: ""))
+            }
+            changed
+        }
+    }
+
     /**
      * Gets the group containing the specified tab
      */
@@ -668,10 +725,8 @@ class UnifiedTabGroupManager private constructor(private val context: Context) {
             if (contextId != null && groupsCache[sourceGroupId]?.contextId != contextId) {
                 updateGroup(sourceGroupId, contextId = contextId)
             }
-        } else {
-            // Source tab is not in a group, create a new group for both
-            createGroup(tabIds = listOf(sourceTabId, newTabId), contextId = contextId)
         }
+        // An ungrouped source needs no group: the tab tree nests the new tab under its opener.
     }
 
     /**

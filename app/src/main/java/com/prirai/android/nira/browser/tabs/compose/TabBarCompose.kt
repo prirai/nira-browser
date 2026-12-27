@@ -29,6 +29,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -53,6 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
@@ -60,6 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawBehind
 import com.prirai.android.nira.R
 import mozilla.components.browser.state.state.TabSessionState
 import kotlin.math.abs
@@ -91,6 +94,33 @@ fun TabBarCompose(
         viewModel = viewModel,
         orderManager = orderManager
     )
+
+    // Tree nesting for ungrouped tabs, drawn as a branch connector before the pill.
+    val barContext = androidx.compose.ui.platform.LocalContext.current
+    val treeController = remember { com.prirai.android.nira.browser.tabs.tree.TabTreeController.getInstance(barContext) }
+    val treeVersion by treeController.version.collectAsState()
+    val treeParents = remember(order?.profileId, treeVersion) {
+        if (!com.prirai.android.nira.browser.tabs.tree.TabTreePrefs.barOutline(barContext)) emptyMap()
+        else order?.profileId?.let { treeController.state(it).parents }.orEmpty()
+    }
+    val parentsWithChildren = remember(treeParents) { treeParents.values.filter { it.isNotEmpty() }.toSet() }
+    fun depthOf(id: String): Int {
+        var d = 0
+        var p = treeParents[id].orEmpty()
+        while (p.isNotEmpty() && d < 3) {
+            d++
+            p = treeParents[p].orEmpty()
+        }
+        return d
+    }
+
+    fun rootOf(id: String): String {
+        var cur = id
+        var n = 0
+        while (treeParents[cur].orEmpty().isNotEmpty() && n++ < 20) cur = treeParents[cur]!!
+        return cur
+    }
+    fun inTree(id: String) = treeParents[id].orEmpty().isNotEmpty() || id in parentsWithChildren
 
     // Build items from order
     val items = remember(order, tabs) {
@@ -270,6 +300,18 @@ fun TabBarCompose(
                                     onTabClick = onTabClick,
                                     onTabClose = onTabClose,
                                     isDragging = false,
+                                    treePos = run {
+                                        val me = item.tab.id
+                                        if (!inTree(me)) 0 else {
+                                            val r = rootOf(me)
+                                            val prev = (uniqueItems.getOrNull(index - 1) as? BarItem.SingleTab)?.tab?.id
+                                            val next = (uniqueItems.getOrNull(index + 1) as? BarItem.SingleTab)?.tab?.id
+                                            val p = prev != null && inTree(prev) && rootOf(prev) == r
+                                            val n = next != null && inTree(next) && rootOf(next) == r
+                                            when { p && n -> 2; n -> 1; p -> 3; else -> 0 }
+                                        }
+                                    },
+                                    hasChildren = item.tab.id in parentsWithChildren,
                                     modifier = Modifier
                                         .offset { IntOffset(0, offsetY.roundToInt()) }
                                         .zIndex(1f)
@@ -554,6 +596,8 @@ private fun TabPill(
     onTabClick: (String) -> Unit,
     onTabClose: (String) -> Unit,
     isDragging: Boolean = false,
+    treePos: Int = 0,
+    hasChildren: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     // Only the focused tab shows its title; resting tabs collapse to their favicon.
@@ -563,8 +607,47 @@ private fun TabPill(
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "tabPillWidth",
     )
-    Surface(
+    val branch = MaterialTheme.colorScheme.outline
+    // Tabs of one tree share a single outline: caps on the first/last pill, rails between.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .drawBehind {
+            if (treePos == 0) return@drawBehind
+            val stroke = 1.5.dp.toPx()
+            val r = 14.dp.toPx()
+            val gap = 4.dp.toPx()
+            val h = size.height
+            val top = (h - 32.dp.toPx()) / 2f
+            val bottom = top + 32.dp.toPx()
+            val left = if (treePos == 1) 0f else -gap
+            val right = if (treePos == 3) size.width else size.width + gap
+            val path = androidx.compose.ui.graphics.Path().apply {
+                if (treePos == 1) {
+                    moveTo(right, top)
+                    lineTo(r, top)
+                    arcTo(androidx.compose.ui.geometry.Rect(0f, top, 2 * r, top + 2 * r), 270f, -90f, false)
+                    lineTo(0f, bottom - r)
+                    arcTo(androidx.compose.ui.geometry.Rect(0f, bottom - 2 * r, 2 * r, bottom), 180f, -90f, false)
+                    lineTo(right, bottom)
+                } else if (treePos == 3) {
+                    moveTo(left, top)
+                    lineTo(size.width - r, top)
+                    arcTo(androidx.compose.ui.geometry.Rect(size.width - 2 * r, top, size.width, top + 2 * r), 270f, 90f, false)
+                    lineTo(size.width, bottom - r)
+                    arcTo(androidx.compose.ui.geometry.Rect(size.width - 2 * r, bottom - 2 * r, size.width, bottom), 0f, 90f, false)
+                    lineTo(left, bottom)
+                } else {
+                    moveTo(left, top); lineTo(right, top)
+                    moveTo(left, bottom); lineTo(right, bottom)
+                }
+            }
+            drawPath(path, branch, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        }
+    ) {
+    Surface(
+        modifier = Modifier
+            .alpha(if (!isSelected && tab.engineState.engineSession == null && tab.content.url.isNotBlank()) 0.55f else 1f)
             .height(32.dp)
             .width(pillWidth),
         shape = RoundedCornerShape(12.dp),
@@ -603,7 +686,13 @@ private fun TabPill(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            if (hasChildren) Box(
+                Modifier
+                    .size(5.dp)
+                    .background(branch, androidx.compose.foundation.shape.CircleShape)
+            )
         }
+    }
     }
 }
 
@@ -704,8 +793,8 @@ private fun GroupPill(
     Surface(
         modifier = modifier
             .then(
-                if (expanded) Modifier.wrapContentHeight().defaultMinSize(minHeight = 40.dp)
-                else Modifier.height(40.dp)
+                if (expanded) Modifier.wrapContentHeight().defaultMinSize(minHeight = 32.dp)
+                else Modifier.height(32.dp)
             )
             .wrapContentWidth()
             .then(
@@ -715,8 +804,9 @@ private fun GroupPill(
         // Neutral M3 container (anti-slop: containers are theme tokens,
         // never tinted with the group's accent); the group color remains
         // on the name, badge, expand icon and dividers - its identity.
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        tonalElevation = 1.dp
+        color = Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+        tonalElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
@@ -728,7 +818,7 @@ private fun GroupPill(
                         onGroupClick?.invoke(group.groupId)
                     }
                 )
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                  .padding(horizontal = 8.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -739,6 +829,20 @@ private fun GroupPill(
                 tint = Color(group.color),
                 modifier = Modifier.size(20.dp)
             )
+
+            if (!expanded) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val key = remember(group.groupId) {
+                    com.prirai.android.nira.browser.tabs.tree.TabTreeController.getInstance(ctx).folderIcon(group.groupId)
+                }
+                Icon(
+                    imageVector = if (key.isEmpty()) Icons.Default.Folder
+                    else com.prirai.android.nira.browser.profile.ProfileIcons.iconFor(key),
+                    contentDescription = null,
+                    tint = Color(group.color),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
 
             // Group name - use onSurface color when dragging, no ellipsis
             Text(
@@ -779,15 +883,6 @@ private fun GroupPill(
                         // in the same slot. Without this, closing a tab caused the next
                         // pill to inherit the closed pill's transient state and disappear.
                         key(tab.id) {
-                            if (index > 0) {
-                                // Divider between tabs
-                                Box(
-                                    modifier = Modifier
-                                        .width(1.dp)
-                                        .height(24.dp)
-                                        .background(Color(group.color).copy(alpha = 0.3f))
-                                )
-                            }
 
                             // Wrap SwipeableTabPill with draggable and drop target for individual tab reordering
                             val isTabSelected = selectedTabId == tab.id
@@ -825,20 +920,14 @@ private fun GroupPill(
                                         menuTab = tab
                                         showTabMenu = true
                                     },
-                                    modifier = Modifier,
+                                    modifier = Modifier.alpha(
+                                        if (!isTabSelected && tab.engineState.engineSession == null && tab.content.url.isNotBlank()) 0.55f else 1f
+                                    ),
                                     swipeThreshold = 40f
                                 )
                             }
                         }
                     }
-
-                    // Divider before add button
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(24.dp)
-                            .background(Color(group.color).copy(alpha = 0.3f))
-                    )
 
                     // Add tab button
                     IconButton(

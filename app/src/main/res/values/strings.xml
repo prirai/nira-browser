@@ -301,6 +301,36 @@
 <string name="tab_sheet_tabs">Tabs</string>
 <string name="tab_sheet_recently_closed">Closed</string>
 <string name="tab_sheet_synced">Synced</string>
+<string name="mit_license" translatable="false">MIT License</string>
+<string name="sidebery_credit" translatable="false">Sidebery (tab tree design)</string>
+<string name="tree_select">Select</string>
+<string name="tree_duplicate">Duplicate</string>
+<string name="tree_reload">Reload</string>
+<string name="tree_new_child">New child tab</string>
+<string name="tree_fold">Fold branch</string>
+<string name="tree_unfold">Unfold branch</string>
+<string name="tree_close_descendants">Close descendants</string>
+<string name="tree_detach">Move out of branch</string>
+<string name="tree_to_folder">Move to new folder</string>
+<string name="tree_remove_from_folder">Remove from folder</string>
+<string name="tree_move_profile">Move to profile</string>
+<string name="tree_copy_url">Copy URL</string>
+<string name="tree_close">Close</string>
+<string name="tree_rename">Rename</string>
+<string name="tree_color">Colour</string>
+<string name="tree_ungroup">Ungroup</string>
+<string name="tree_close_all">Close all</string>
+<string name="tree_collapse_all">Collapse all</string>
+<string name="tree_expand_all">Expand all</string>
+<string name="tree_folder_name">Folder name</string>
+<string name="tree_untitled_folder">Folder</string>
+<string name="tree_selected_count">%1$d selected</string>
+<string name="tree_select_all">Select all</string>
+<string name="tree_cancel">Cancel</string>
+<string name="tree_ok">OK</string>
+<string name="tab_sheet_history">History</string>
+<string name="tab_sheet_bookmarks">Bookmarks</string>
+
 <string name="recently_closed_empty">No recently closed tabs</string>
 <string name="recently_closed_clear">Clear all</string>
 <string name="synced_tabs_sign_in">Sign in to Firefox Sync in Settings to see tabs from your other devices.</string>
@@ -1317,4 +1347,72 @@
         <item quantity="one">%d tab</item>
         <item quantity="other">%d tabs</item>
     </plurals>
+
+    <string name="tab_settings_title">Tab Settings</string>
+    <string name="tab_settings_tree">Tab tree</string>
+    <string name="tab_settings_behavior">Behavior</string>
+    <string name="tab_settings_guides">Guide lines</string>
+    <string name="tab_settings_guides_summary">Draw vertical lines along nested tabs in the tab sheet</string>
+    <string name="tab_settings_indent">Indent size</string>
+    <string name="tab_settings_hidden_count">Folded tab count</string>
+    <string name="tab_settings_hidden_count_summary">Show how many tabs are hidden in a folded branch</string>
+    <string name="tab_settings_bar_outline">Tree outline on tab bar</string>
+    <string name="tab_settings_bar_outline_summary">Outline tabs of the same tree together in the tab bar</string>
+    <string name="tab_settings_auto_reveal">Reveal active tab</string>
+    <string name="tab_settings_auto_reveal_summary">Unfold the branches containing the active tab when the tab sheet opens</string>
+    <string name="tab_settings_accordion">Fold other branches</string>
+    <string name="tab_settings_accordion_summary">Unfolding a branch folds its sibling branches</string>
+    <string name="tab_settings_close_children">Closing a parent tab</string>
+    <string name="tree_indent_compact">Compact</string>
+    <string name="tree_indent_normal">Normal</string>
+    <string name="tree_indent_wide">Wide</string>
+    <string name="tree_close_keep">Keep its children</string>
+    <string name="tree_close_folded">Close children if folded</string>
+    <string name="tree_close_children_all">Always close children</string>
+    <string-array name="tree_indent_entries">
+        <item>@string/tree_indent_compact</item>
+        <item>@string/tree_indent_normal</item>
+        <item>@string/tree_indent_wide</item>
+    </string-array>
+    <string-array name="tree_indent_values">
+        <item>12</item>
+        <item>18</item>
+        <item>24</item>
+    </string-array>
+    <string-array name="tree_close_entries">
+        <item>@string/tree_close_keep</item>
+        <item>@string/tree_close_folded</item>
+        <item>@string/tree_close_children_all</item>
+    </string-array>
+    <string-array name="tree_close_values">
+        <item>keep</item>
+        <item>folded</item>
+        <item>all</item>
+    </string-array>
+
+    <string name="tree_more">More</string>
+    <string name="tree_undo_close">Undo close tab</string>
+    <string name="tree_pause_media">Pause playing tabs</string>
+    <string name="tree_reload_all">Reload all tabs</string>
+    <string name="tree_sleep_others">Sleep other tabs</string>
+    <string name="tree_sort">Sort tabs</string>
+    <string name="tree_sort_keep_tree">Sort (keep tree)</string>
+    <string name="tree_sort_flat">Sort (flatten)</string>
+    <string name="tree_sort_title_asc">By title, A to Z</string>
+    <string name="tree_sort_title_desc">By title, Z to A</string>
+    <string name="tree_sort_url_asc">By URL, A to Z</string>
+    <string name="tree_sort_url_desc">By URL, Z to A</string>
+    <string name="tree_sort_access_asc">By last access, oldest first</string>
+    <string name="tree_sort_access_desc">By last access, newest first</string>
+    <string name="tree_collapse_inactive">Collapse inactive branches</string>
+    <string name="tree_close_duplicates">Close duplicate tabs</string>
+    <string name="tree_close_everything">Close all tabs</string>
+    <string name="tree_close_everything_confirm">Close all %1$d tabs in this profile?</string>
+    <string name="tree_bookmark_all">Bookmark all tabs</string>
+    <string name="tree_bookmark">Bookmark</string>
+    <string name="tree_copy_title">Copy title</string>
+    <string name="tree_sleep">Sleep tab</string>
+    <string name="tree_back">Back</string>
+    <string name="tree_duplicates_closed">Closed %1$d duplicate tabs</string>
+    <string name="tree_bookmarked_n">Bookmarked %1$d tabs</string>
 </resources>
